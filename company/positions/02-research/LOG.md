@@ -54,3 +54,9 @@
 - Evidence: company/handoffs/H-0036-return.md; H-0034 F7; RR-026.
 - Learned: probe download gates with a plain page GET only; never guess API endpoints.
 - Next: Founder downloads the test split to quarantine/; then lock EXP-013 and run.
+
+### 2026-11-28 · S-10 · T2 · PARTIAL
+- Did: researched on-device Whisper, WebCodecs limits, FFmpeg smart render; wrote company/intel/research/on_device_and_render.md.
+- Evidence: company/handoffs/S-10-return.md; search log inside the artifact.
+- Learned: smart render is blocked by burned-in captions, not by FFmpeg; search summaries cannot read PDF tables, so Whisper Arabic WER by size is still unverified.
+- Next: Founder phone runs of bench/; read Table 13 of arXiv 2212.04356.
