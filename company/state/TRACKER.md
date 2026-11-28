@@ -7,8 +7,8 @@
      BUILD_CHECKLIST.md is replaced by this file (it never existed in this repo; nothing to archive). -->
 
 <!-- stats:start -->
-**38 items · 11 done (29 %)** · Todo 23 · Doing 0 · Blocked 4 · Done 11 · Dropped 0  
-Open by owner: assurance-lead 1, engineering-lead 9, founder 12, operator 2, product-lead 1, research-lead 2
+**53 items · 12 done (23 %)** · Todo 29 · Doing 7 · Blocked 5 · Done 12 · Dropped 0  
+Open by owner: assurance-lead 3, creative-lead 2, engineering-lead 15, founder 13, operator 3, product-lead 2, research-lead 3
 <!-- stats:end -->
 
 ## Engine and product
@@ -56,6 +56,25 @@ Open by owner: assurance-lead 1, engineering-lead 9, founder 12, operator 2, pro
 | T-037 | Source videos with rights: 0/20–30 | founder | Todo | — | 2026-11-23 |
 | T-038 | Jobs delivered (2 versions each): 0/5 | operator | Todo | — | 2026-11-23 |
 | T-039 | Bench run on 3 phones (incl. lowest-end) | founder | Todo | `bench/README.md` | 2026-11-23 |
+
+## E15 Studio prototype (ADR-0027, branch `proto/studio`)
+| ID | Item | Owner | Status | Evidence | Updated |
+|---|---|---|---|---|---|
+| T-050 | Studio build record + shared contract + briefs H-0037..H-0044 | operator | Done | `company/decisions/ADR-0027-studio-prototype-build.md`, `company/handoffs/STUDIO-contract.md`, `company/handoffs/STUDIO-founder-spec.md` | 2026-11-28 |
+| T-051 | UX spec + EN/AR copy + icon list + two-options + pains→choices (H-0037) | creative-lead | Doing | `company/handoffs/H-0037-brief.md` | 2026-11-28 |
+| T-052 | Trend library v0 (20 dated entries) + fake-door/waitlist notes + label rule (H-0044) | product-lead | Doing | `company/handoffs/H-0044-brief.md` | 2026-11-28 |
+| T-053 | Backend: FastAPI, jobs, versions undo/redo, preview/export, Remix, Create routes, access, retention, CI (H-0038) | engineering-lead | Doing | `company/handoffs/H-0038-brief.md` | 2026-11-28 |
+| T-054 | Web frontend per STUDIO_UX.md, RTL, a11y, screenshots (H-0039) | engineering-lead | Todo | `company/handoffs/H-0039-brief.md` (starts after T-051) | 2026-11-28 |
+| T-055 | Lighting, zoom modes, caption/text animations, majority-script direction; S-20 folded (H-0040) | engineering-lead | Doing | `company/handoffs/H-0040-brief.md` | 2026-11-28 |
+| T-056 | Background (Beta), voice-over ducking, 20 SFX + auto SFX (H-0041) | engineering-lead | Doing | `company/handoffs/H-0041-brief.md` | 2026-11-28 |
+| T-057 | Still images (S-19 folded), logo → 3 s video in 2 sizes, photos_to_video (H-0042) | engineering-lead | Doing | `company/handoffs/H-0042-brief.md` | 2026-11-28 |
+| T-058 | Ideas + content via Claude with caching and caps (S-16, S-25 folded), offline mode, waitlist (H-0043) | engineering-lead | Doing | `company/handoffs/H-0043-brief.md` | 2026-11-28 |
+| T-059 | Licence pass on every Studio asset and model before asset branches merge | assurance-lead | Todo | — | 2026-11-28 |
+| T-060 | Creative critique round (§7G): top 5 issues fixed, before/after screenshots | creative-lead | Todo | — | 2026-11-28 |
+| T-061 | Final Studio review + spec §6 acceptance run (one review, H-0045) | assurance-lead | Todo | — | 2026-11-28 |
+| T-062 | Add `ANTHROPIC_API_KEY` as a Codespace secret so live Ideas/Content can be accepted | founder | Todo | `company/decisions/ADR-0027-studio-prototype-build.md` | 2026-11-28 |
+| T-063 | Resume parked sprint items S-14, S-17, S-18 (rest), S-21, S-23, S-24, S-28, S-30 (WIP intact in worktrees) | operator | Blocked | waits for T-061 | 2026-11-28 |
+| T-064 | EXP-008 amendment record: caption base direction = majority script (ADR-0027 item 6) | research-lead | Todo | — | 2026-11-28 |
 
 ## Founder decisions pending
 | ID | Item | Owner | Status | Evidence | Updated |
