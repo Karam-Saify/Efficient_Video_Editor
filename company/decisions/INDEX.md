@@ -27,3 +27,4 @@
 | ADR-0023 | Founding Creator Data Program: zero-cost concierge pilot | Accepted (Founder) | one-way-ish | 2026-11-23 |
 | ADR-0024 | Retention: 90 days max for external personal data (amends DATA_POLICY item 4) | Proposed (assurance-lead, H-0034; Founder signs) | two-way | 2026-11-23 |
 | ADR-0025 | Annotation record schema v0.1 (source + job) and Footage Intelligence v0 hand-off | Proposed (engineering-lead, H-0035; Founder signs) | two-way until partner data | 2026-11-23 |
+| ADR-0026 | Level-up sprint: one-off exception to ADR-0006 "no parallel agents" (trimmed to 27 agents) | Accepted (Founder) | two-way | 2026-11-28 |
