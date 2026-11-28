@@ -1,0 +1,14 @@
+# RETURN S-04 (product-lead)
+- **STATUS:** DONE (PARTIAL on two gaps listed below)
+- **Summary:**
+  - Descript lists no Arabic/RTL transcription (Latin-script languages only): the biggest wedge signal.
+  - Pricing: Hobbyist $16-24, Creator $24-35, Business $50-65/mo; two non-rolling pools; Underlord credit cost per action is unpublished.
+  - Trustpilot 2.4/301 reviews; sample of ~22: billing ~10, bugs ~9, credits burned on bad results ~8.
+  - Descript has early-access API and an official MCP (Claude/ChatGPT/Cursor), built around one opaque agentic endpoint.
+  - Five implications written, mapped to the wedge.
+- **Artifacts:** /workspaces/Efficient_Video_Editor/company/intel/competitors/descript.md
+- **Evidence:** every claim in the file carries a URL, access date 2026-11-28 at the top; unverified items labelled UNVERIFIED. About 20 tool calls used.
+- **Deviations:** I did not read STATE.md, TRACKER.md, CAPABILITIES.md, ROADMAP.md or the decisions INDEX, so the implications are not mapped to specific M1 exit criteria. App-store listings were not read. The checklist item "traces to an exit criterion" is therefore open. No product-lead LOG.md entry was appended (not an owned path in this brief); the Operator may log it.
+- **Open questions:** (1) Does the Founder have a Descript account to test Arabic upload (agents may not log in)? (2) Is any API/MCP surface of ours on M1 exit criteria?
+- **Confidence:** High on pricing and the language list (official pages); medium on complaints (7% sample, one page); low on Underlord limits (one 2025 thread, 2 votes).
+- **ROI note:** cost about 20 tool calls, 0 Founder minutes, 0 paid API. Value: validates the Arabic gap and the "predictable cost" angle; all E0 until interviews.

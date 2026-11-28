@@ -1,0 +1,13 @@
+# RETURN S-06 (pricing watch)
+- **STATUS:** PARTIAL (table delivered; several cells UNVERIFIED)
+- **Summary:**
+  - `company/intel/PRICING_WATCH.md` has one row per plan for Opus, Submagic, Vizard, Descript, Captions, CapCut, VEED, Meta Edits, AdKraft, each with link and 2026-11-28 date.
+  - Vizard paid prices, Opus annual price, AdKraft (all), CapCut watermark/resolution, and Pro prices for Meta Edits Plus are UNVERIFIED.
+  - Trustpilot complaint themes for Opus (n~24 of 534) and Submagic (n~24 of 867) only; others not read.
+  - Five "Implications for us" bullets mapped to the wedge; the central one is that "cheap" alone is thin because Meta Edits is free.
+- **Artifacts:** `/workspaces/Efficient_Video_Editor/company/intel/PRICING_WATCH.md`
+- **Evidence:** page-to-text reads of official pricing pages (opus.pro, submagic.co, vizard.ai, descript.com, captions.ai, capcut.com, veed.io/pricing/plans.md, adkraft.ai) and two Trustpilot pages, all on 2026-11-28. Pricing grids rendered by JavaScript were often not captured; those cells are labelled.
+- **Deviations:** AdKraft pricing not retrievable (no price data anywhere); Meta Edits has no price. VEED figures come from the vendor's markdown mirror, while its main page grid was not captured. CapCut shows EUR 34.99 on its page and US$19.99 in older sources, which conflict. No git writes, no files outside owned paths (plus this return).
+- **Open questions:** (1) Founder to glance at vizard.ai/pricing and adkraft.ai in a browser (about 5 minutes) to settle the UNVERIFIED cells? (2) Is a no-watermark 1080p free tier a pilot offer worth costing in UNIT_ECONOMICS?
+- **Confidence:** Medium for Opus, Submagic, Descript, Captions, VEED structure; low for Vizard, CapCut, Meta, AdKraft. All E0.
+- **ROI note:** cost about 30 tool calls, $0 API, 0 Founder minutes. Value: gives the M1 pilot a price-anchor range ($12-25/mo entry) and a competing-free-tier map. Do not use it to set our price without interview data.
