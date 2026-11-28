@@ -24,3 +24,9 @@
 - Evidence: company/handoffs/H-0028-recipes.md, company/handoffs/H-0028-return.md
 - Learned: set_caption_style is global, so per-beat hook looks are a need; captions exist only for spoken words, so any unspoken text (price, title, badges) needs a text overlay; R12 stays ship-gated by the EXP-008 Sev-2 font-switch.
 - Next: confirm escalation reading with Operator; judge tier-A recipes once H-0029 formalises them.
+
+### 2026-11-28 · S-27 · T2 · DONE
+- Did: RUBRIC_v2.md and EVAL_PROTOCOL.md (blind A/B, sample size, win rule).
+- Evidence: company/handoffs/S-27-return.md
+- Learned: pilot n is too small for a confirmatory claim; label directional.
+- Next: Founder calibration scores; assurance recompute stats.
