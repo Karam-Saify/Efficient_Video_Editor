@@ -1,0 +1,28 @@
+# BRIEF H-0045: Studio assurance: (A) licence pass on every asset before merge, (B) the ONE final review + spec §6 acceptance run
+- **To:** assurance-lead
+- **Tier / Milestone:** T2 batch review (Studio prototype, ADR-0027) / M1 build mode
+- **Date:** 2026-11-28 · **Runs in two phases**: the Operator starts phase A when the first asset-bearing branch returns (later branches are sent to you in the same thread), and phase B after integration and the critique fix pass
+
+1. **Objective (with why):** (A) Verify the licence of every third-party or generated asset and model that the Studio branches bring in (fonts, icons, SFX, backgrounds, segmentation model, templates, dependencies), and write the RR rows, BEFORE the Operator merges those branches. Reason: I-9, spec §5 "assurance-lead verifies every licence before merge". (B) Run the ONE final review of the integrated `proto/studio` (H-0037..H-0044, the critique fixes) per SOP-A1, including the spec §6 acceptance script, and give a verdict. Reason: I-2 (the builders never approve their own work) and spec §6.
+2. **Inputs (exact paths):**
+   - `company/handoffs/STUDIO-founder-spec.md` (§6 acceptance, §7H guardrails), `company/handoffs/STUDIO-contract.md`, `company/decisions/ADR-0027-studio-prototype-build.md`, briefs and returns `company/handoffs/H-0037…H-0044-{brief,return}.md`, `docs/STUDIO_DECISIONS.md`, `docs/IDEAS_BACKLOG.md`
+   - `company/positions/05-assurance/PLAYBOOK.md` (SOP-A1), `CHECKLISTS.md`, `DATA_RIGHTS.md`, `DATA_POLICY.md`, `company/decisions/ADR-0024-data-retention-90-days.md`, `ADR-0006-build-mode.md`, `ADR-0011-cost-ceiling.md`, `ADR-0019-prompt-caching.md`, your `LOG.md` (last 20 lines)
+   - Phase A: the branch named by the Operator (`git show <branch>:<path>`, or read-only in its worktree) and the ASSETS / DEPENDENCIES sections of its return
+3. **Constraints (invariants, tools allowed/forbidden, budget):**
+   - Phase A: verify each asset from primary sources (licence page or file, package metadata, the embedded font name table). Write RR rows from RR-038 onward in `DATA_RIGHTS.md` (you own it), each with a verdict USABLE / USABLE WITH CONDITIONS / NOT USABLE. Own-work generated assets are recorded too (generator path, deterministic seed). Any NOT USABLE item blocks the merge of that branch: return it to the Operator.
+   - Phase B: work on a clean checkout of `proto/studio` (a temporary worktree from the Operator, or `git worktree add` under your scratch). Follow SOP-A1 levels L1–L7, an adversarial pass (≥ 3 break attempts per surface: upload, ops, create, waitlist; include Arabic edge strings AR-05/AR-08 and out-of-range times), and an invariant scan I-1…I-10 against the diff `t2/install-company-os..proto/studio`.
+   - Acceptance (spec §6) via the HTTP API on a local `make studio` (localhost only; never make the port public). A `quarantine/dev` clip may be used only as ADR-0006 internal testing, and its outputs must be dev-only-marked (check that). Time each step. Exports go to `out/studio-acceptance/` (git-ignored). Without `ANTHROPIC_API_KEY`, accept Ideas/Content in offline mode plus the fake-LLM tests, and record "live Claude untested" as a finding, not a pass.
+   - Arabic: check captions and overlays on rendered frames (connected letters, RTL, English words placed correctly) using one dev clip with spoken_language=ar if one is identifiable, plus a fixture-words render; L5 per `ARABIC_QA.md`.
+   - Costs: confirm that only `src/create/ideas` calls `src/llm` (grep), that the caps fire before any call (tests), and that `/admin/costs` shows per-request cost.
+   - CI: check the latest GitHub Actions run for `proto/studio` (`gh run list --branch proto/studio`) and record the run URL.
+   - Budget: phase A ≤ 15 tool calls per branch; phase B ≤ 40 (T3-style cap per review). Max 2 retries per failing action.
+4. **Output (format + exact path):** phase A: RR rows in `company/positions/05-assurance/DATA_RIGHTS.md` plus `company/handoffs/H-0045-licences.md` (one table: asset → RR id → verdict → branch). Phase B: `company/handoffs/H-0045-repro.txt` (commands + outputs) and `company/handoffs/H-0045-review.md` (`company/templates/REVIEW.md`: verdict ACCEPT / ACCEPT WITH FINDINGS / REJECT, numbered findings with severity S1–S3, the acceptance table: spec §6 line → ✅/❌ → evidence path). Chat reply ≤ 8 lines per phase.
+5. **Done when:**
+   - [ ] Phase A: every ASSETS and DEPENDENCIES item of every Studio branch has an RR row and a verdict before that branch merges
+   - [ ] Phase B: every spec §6 line has ✅/❌ with evidence; timings recorded (upload → export ≤ 10 min, preview ≤ 15 s / 30 s, background ≤ 2 min / 30 s)
+   - [ ] SOP-A1 L1–L7, the adversarial pass and the invariant scan are done; the review file is written with a verdict
+6. **Out of scope:** fixing code (findings go to the owners), the trend-library content quality (product), taste (creative), publishing anything, changing port visibility, `TRACKER.md` / `STATE.md` (Operator).
+7. **Effort budget:** phase A ≤ 15 tool calls per branch; phase B ≤ 40 tool calls · max 2 retries per failing action
+8. **Escalate if:** an asset or model licence is unclear or NOT USABLE; any invariant breach (especially I-3: media to an LLM, I-9: rights); acceptance fails on a §7H guardrail; you see data loss or a privacy leak (then write `HALT:` at the top of STATE.md per the Andon rule).
+9. **Termination condition:** phase A: the licence table is written for the branch(es) sent. Phase B: `H-0045-review.md` is written with a verdict.
+10. **Consulted positions (from RACI) and what they must confirm:** creative-lead (L6 rubric spot-check = the H-0046 critique results); engineering-lead (owners answer every finding); Founder (signs off on anything one-way).
