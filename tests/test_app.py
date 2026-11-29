@@ -189,3 +189,22 @@ def test_errors_are_coded_json_never_tracebacks(client: TestClient) -> None:
     assert client.get("/api/jobs/j999").json()["error"]["code"] == "E_NOT_FOUND"
     r = client.post("/api/projects", files={"file": ("a.mp4", b"x", "video/mp4")}, data={"spoken_language": "fr"})
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM"
+
+
+# ---- render path (preview = same graph at 540x960) -------------------------------------------------------------
+def test_preview_graph_runs_at_output_size_and_zoom_crop_is_windowed(tmp_path: Path) -> None:
+    from src.render import build_command, write_ass
+
+    model = {"output": {"width": 1080, "height": 1920, "fps": 30},
+             "sources": {"src0": {"path": "x.mp4", "has_audio": True}},
+             "clips": [{"source": "src0", "in": 0.0, "out": 10.0}],
+             "zooms": [{"at": 2.0, "end": 2.8, "scale": 1.15}],
+             "captions": {"items": [{"start": 0.0, "end": 1.0, "text": "hi"}]}}
+    graph = build_command(model, tmp_path / "o.mp4", tmp_path / "o.ass", "ultrafast", 28, (540, 960))[
+        build_command(model, tmp_path / "o.mp4", None, "ultrafast", 28).index("-filter_complex") + 1]
+    assert "crop=540:960" in graph and "scale=540:960" in graph and "1080:1920" not in graph
+    assert "trim=start=1.966667:end=2.833333,crop=w=trunc(iw/1.15/2)*2" in graph
+    full = " ".join(build_command(model, tmp_path / "o.mp4", None, "veryfast", 20))
+    assert "1080:1920" in full
+    write_ass(model, tmp_path / "o.ass")
+    assert "PlayResY: 1920" in (tmp_path / "o.ass").read_text(encoding="utf-8")

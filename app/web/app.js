@@ -176,13 +176,15 @@ async function upload() {
 async function resume(pid) {
   S.pid = pid;
   $("start").hidden = true; $("edit").hidden = false;
-  await run(async () => { const p = await api("GET", `/api/projects/${pid}`); renderProject(p); await showPreview(p); });
+  await run(async () => { const p = await api("GET", `/api/projects/${pid}`); renderProject(p);
+    note(p.versions.find((v) => v.n === p.head).note); await showPreview(p); });
 }
 
 function wire() {
   $("lang").addEventListener("click", () => {
     S.ui = S.ui === "ar" ? "en" : "ar";
     try { localStorage.setItem("studio.ui", S.ui); } catch (_) { /* storage blocked */ }
+    $("options").hidden = true;  // option chips were labelled in the old language
     applyLang();
   });
   $("file").addEventListener("change", () => { $("filename").textContent = $("file").files[0]?.name || ""; $("go").disabled = !$("file").files[0]; });
