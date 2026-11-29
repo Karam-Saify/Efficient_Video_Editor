@@ -7,7 +7,7 @@ import { MP4_MUXER_URL } from "./libs.js";
 export const FPS = 30;
 export const CAPTION_AR = "هذا اختبار للتصدير على الهاتف";
 export const CAPTION_EN = "On-device export test";
-const CLEAN = { size: 80, outline: 4, margin_v: 320, color: "#FFFFFF", outline_color: "#000000" };
+const CLEAN = { size: 80, outline: 7, margin_v: 320, color: "#FFFFFF", outline_color: "#000000" };
 const FONT_STACK = "'Noto Sans Arabic', 'Noto Sans'";
 
 const CODECS = {

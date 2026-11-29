@@ -21,6 +21,8 @@ from typing import Any
 
 from src.presets import CAPTION_PRESETS, DEFAULT_PRESET
 from src.render.adapter import to_render_model
+from src.render.animate import karaoke_events
+from src.render.animate import prefix as anim_prefix
 from src.render.fontrun import FONT_A, tag_lines
 from src.validate import validate
 
@@ -40,10 +42,8 @@ def temperature_offset(kelvin: int) -> int:
 POSITIONS = {"top": (8, 260), "middle": (5, 0), "bottom": (2, 320)}
 
 
-def _ass_style(name: str, st: dict[str, Any], position: str | None = None) -> str:
+def _ass_style(name: str, st: dict[str, Any]) -> str:
     """Bold 0 (Regular files only, EXP-008) and Encoding -1 (libass auto base direction, E6) for every preset."""
-    if position is not None:
-        st = {**st, "alignment": POSITIONS[position][0], "margin_v": POSITIONS[position][1]}
     return (f"Style: {name},{FONT_A},{st['size']},{_ass_color(st['color'])},&H000000FF,"
             f"{_ass_color(st['outline_color'], st['outline_alpha'])},{_ass_color(st['back_color'], st['back_alpha'])},"
             f"0,0,0,0,100,100,0,0,{st['border_style']},{st['outline']},{st['shadow']},{st['alignment']},60,60,"
@@ -58,9 +58,21 @@ def _ass_time(t: float) -> str:
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 
+def _effective_style(st: dict[str, Any], position: str | None, contrast: dict[str, Any] | None) -> dict[str, Any]:
+    """Preset + caption_layout: position overrides alignment/margin; auto contrast recolours outline presets."""
+    if position is not None:
+        st = {**st, "alignment": POSITIONS[position][0], "margin_v": POSITIONS[position][1]}
+    if contrast and st["border_style"] == 1:  # H-0049: a box preset keeps its box
+        st = {**st, "color": contrast["text"], "outline_color": contrast["outline"], "back_color": contrast["outline"],
+              "highlight": contrast.get("highlight", st["highlight"])}
+    return st
+
+
 def write_ass(tl: dict[str, Any], path: Path) -> None:
     cap = tl["captions"]
     w, h = tl["output"]["width"], tl["output"]["height"]
+    styles = {n: _effective_style(st, tl.get("caption_position"), tl.get("caption_contrast"))
+              for n, st in CAPTION_PRESETS.items()}
     lines = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}",
         "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
@@ -68,12 +80,19 @@ def write_ass(tl: dict[str, Any], path: Path) -> None:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding",
-        *(_ass_style(n, st, tl.get("caption_position")) for n, st in CAPTION_PRESETS.items()),
+        *(_ass_style(n, st) for n, st in styles.items()),
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
+    anim = cap.get("animation", "none")
     for it in sorted(cap["items"], key=lambda x: x["start"]):
         text = tag_lines(it["text"].replace("{", "(").replace("}", ")"))
         style = it.get("style", DEFAULT_PRESET)
+        st = styles[style]
+        if anim == "karaoke" and "start_ms" in it:  # H-0049: one event per word (src/render/animate.py)
+            for s_ms, e_ms, t in karaoke_events(it, text, st["color"], st["highlight"]):
+                lines.append(f"Dialogue: 0,{_ass_time(s_ms / 1000)},{_ass_time(e_ms / 1000)},{style},,0,0,0,,{t}")
+            continue
+        text = anim_prefix(anim, st["alignment"], st["margin_v"], w, h) + text
         lines.append(f"Dialogue: 0,{_ass_time(it['start'])},{_ass_time(it['end'])},{style},,0,0,0,,{text}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

@@ -172,6 +172,18 @@
       "properties": {
         "position": { "enum": ["top", "middle", "bottom"] },
         "auto": { "type": "boolean" },
+        "contrast": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["band_luma", "text", "outline"],
+          "description": "Auto contrast (H-0049, ADR-0029): text/outline colours picked by code (src/look.py contrast_colors) from the mean luma of the source frames under the caption band. Overrides the colours of outline presets (clean, hook); box presets keep their box.",
+          "properties": {
+            "band_luma": { "type": "number", "minimum": 0, "maximum": 1 },
+            "text": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+            "outline": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+            "highlight": { "type": "string", "pattern": "^#[0-9A-F]{6}$" }
+          }
+        },
         "text_density": {
           "type": "object",
           "additionalProperties": false,

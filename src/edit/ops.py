@@ -176,7 +176,9 @@ def _cut(tl: Timeline, ctx: EditContext, removals: list[tuple[int, int, str]]) -
 
 def _recaption(tl: Timeline, ctx: EditContext) -> None:
     styles = {c.get("style") for c in tl["tracks"].get("captions", [])}
-    caps = captions_from_words(list(ctx.words), tl["tracks"]["video"], ctx.source_id, **ctx.caption_opts)
+    with_words = any("words" in c for c in tl["tracks"].get("captions", []))  # H-0049: karaoke keeps its timing
+    caps = captions_from_words(list(ctx.words), tl["tracks"]["video"], ctx.source_id, words_out=with_words,
+                               **ctx.caption_opts)
     style = styles.pop() if len(styles) == 1 else None
     if style is not None:
         caps = [{**c, "style": style} for c in caps]

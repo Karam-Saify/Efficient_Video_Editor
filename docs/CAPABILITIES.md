@@ -51,6 +51,10 @@ A field with kind `render` and rendered `n` is rejected by `src.validate` with `
 | `tracks.captions[].words[].end_ms` | render | y | y | output time the word ends (inside the caption) |
 | `caption_animation.type` | render | y | y | none / pop / karaoke / fade / slide_up: ASS override tags per event (src/render/animate.py), same libass path for preview and export |
 | `caption_layout.position` | render | y | y | top / middle / bottom: overrides every preset's ASS alignment and margin |
+| `caption_layout.contrast.band_luma` | meta | y | n | mean luma under the caption band the colours came from |
+| `caption_layout.contrast.text` | render | y | y | auto-contrast text colour for outline presets |
+| `caption_layout.contrast.outline` | render | y | y | auto-contrast outline/shadow colour |
+| `caption_layout.contrast.highlight` | render | y | y | karaoke highlight colour on this background |
 | `caption_layout.auto` | meta | y | n | true: picked by code from burned-in text density |
 | `caption_layout.text_density.top` | meta | y | n | static-edge density Auto measured in the top band |
 | `caption_layout.text_density.middle` | meta | y | n | same, middle band |

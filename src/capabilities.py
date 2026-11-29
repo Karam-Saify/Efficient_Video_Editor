@@ -93,6 +93,11 @@ FIELDS: tuple[Field, ...] = (
           "per event (src/render/animate.py), same libass path for preview and export"),
     Field("caption_layout.position", "render", "y", "y", "top / middle / bottom: overrides every preset's ASS "
           "alignment and margin"),
+    Field("caption_layout.contrast.band_luma", "meta", "y", "n", "mean luma under the caption band the colours "
+          "came from"),
+    Field("caption_layout.contrast.text", "render", "y", "y", "auto-contrast text colour for outline presets"),
+    Field("caption_layout.contrast.outline", "render", "y", "y", "auto-contrast outline/shadow colour"),
+    Field("caption_layout.contrast.highlight", "render", "y", "y", "karaoke highlight colour on this background"),
     Field("caption_layout.auto", "meta", "y", "n", "true: picked by code from burned-in text density"),
     Field("caption_layout.text_density.top", "meta", "y", "n", "static-edge density Auto measured in the top band"),
     Field("caption_layout.text_density.middle", "meta", "y", "n", "same, middle band"),
