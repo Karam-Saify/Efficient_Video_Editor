@@ -14,6 +14,7 @@ H-0025:
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -77,7 +78,8 @@ def _reframe(mode: str, w: int, h: int, label_in: str, label_out: str, i: int) -
             f"crop={w}:{h},setsar=1[{label_out}]")
 
 
-def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: str, crf: int) -> list[str]:
+def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: str, crf: int,
+                  size: tuple[int, int] | None = None) -> list[str]:
     o = tl["output"]
     w, h, fps = o["width"], o["height"], o["fps"]
     mode = o.get("reframe", "crop_center")
@@ -111,6 +113,9 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
     if ass_path is not None:
         parts.append(f"[{vout}]ass=filename='{ass_path}':shaping=complex[vs]")
         vout = "vs"
+    if size is not None and tuple(size) != (w, h):  # output scale last: ASS PlayRes stays at canvas size (H-0047)
+        parts.append(f"[{vout}]scale={int(size[0])}:{int(size[1])},setsar=1[vo]")
+        vout = "vo"
     cmd += ["-filter_complex", ";".join(parts), "-map", f"[{vout}]", "-map", "[ac]",
             "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)]
@@ -118,9 +123,11 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
 
 
 def render(tl: dict[str, Any], out: Path, preset: str = "veryfast", crf: int = 20, *,
-           allow_dev: bool = False) -> Path:
+           allow_dev: bool = False, size: tuple[int, int] | None = None,
+           progress: Callable[[float], None] | None = None) -> Path:
     """`tl` is a timeline v0 document; it is validated, then adapted to the internal render model.
-    `allow_dev` admits `quarantine/dev/` sources only (ADR-0006, src.validate)."""
+    `allow_dev` admits `quarantine/dev/` sources only (ADR-0006, src.validate). `size` (w, h) scales the final
+    frame (preview 540x960; captions keep the canvas layout); `progress(fraction)` is fed from ffmpeg -progress."""
     errors = validate(tl, allow_dev=allow_dev)
     if errors:
         raise ValueError("invalid timeline:\n" + "\n".join(map(str, errors)))
@@ -130,5 +137,22 @@ def render(tl: dict[str, Any], out: Path, preset: str = "veryfast", crf: int = 2
     if model.get("captions", {}).get("items"):
         ass_path = out.with_suffix(".ass")
         write_ass(model, ass_path)
-    subprocess.run(build_command(model, out, ass_path, preset, crf), check=True)
+    cmd = build_command(model, out, ass_path, preset, crf, size)
+    if progress is None:
+        subprocess.run(cmd, check=True)
+        return out
+    total_s = max(sum(c["out"] - c["in"] for c in model["clips"]), 1e-6)
+    cmd = [*cmd[:-1], "-progress", "pipe:1", "-nostats", cmd[-1]]
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            if line.startswith("out_time_us="):
+                try:
+                    progress(min(1.0, int(line.split("=", 1)[1]) / 1e6 / total_s))
+                except ValueError:
+                    pass
+        err = proc.stderr.read() if proc.stderr else ""
+    if proc.returncode != 0:
+        raise subprocess.CalledProcessError(proc.returncode, cmd, stderr=err)
+    progress(1.0)
     return out
