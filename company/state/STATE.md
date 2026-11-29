@@ -17,10 +17,11 @@
 - Tooling: Playwright MCP 0.0.85 in .mcp.json (Chromium headless installed; tools load next session); skills acceptance-3clip, render-qa, daily
 
 ## Next (ordered)
-1. Integrate the Studio branches in order (H-0037 → H-0044 → H-0038 → H-0039 → H-0040 → H-0041 → H-0042 → H-0043); conflicts go back to the owning agent
-2. Assurance licence pass on every asset before asset branches merge; creative critique (top 5 fixed); final review + spec §6 acceptance run
-3. **Founder:** add `ANTHROPIC_API_KEY` as a Codespace secret for live Ideas/Content (T-062); run `make studio-public` only when you want the phone link public
-4. Carry-overs: Founder `LABELS.csv` → EXP-012; H-0026 F1–F8 / H-0033 fixes (S-17, S-18 parked); PR `t2/install-company-os` → `main` (T-017); EXP-008 amendment (T-064)
+1. **Resume:** check branches `step3/captions` and `step2b/access-editor` (read H-0049-return.md / H-0050-return.md in each worktree). Finish any WIP with one agent per worktree, caps as before
+2. Integrate into proto/studio: captions first, then 2b/3b → ONE assurance review for both
+3. Playwright `tests/ui/` + `make ui-test` (MCP 0.0.85 configured) → ASR robustness T-085 → creative sets Auto lighting strength T-072 → skill `acceptance-3clip` on available clips (T-086, honest partial)
+4. Write docs/MILESTONE_SUMMARY.md (Founder format, ADR-0029) and paste it to the Founder
+5. **Founder:** LABELS.csv + 2 Arabic clips · try the Studio (`make studio`, port 8000 PRIVATE) · review 51 Lebanese vocab entries · send Strategy v2 text + ACID field list · ANTHROPIC_API_KEY (T-062)
 
 ## Blockers
 - **ASR fails on Arabic** (Founder S1). Ground truth = `quarantine/dev/LABELS.csv` (Founder to fill); EXP-012 diagnoses. The Studio mitigates with a spoken-language choice on upload (IDEAS_BACKLOG OP-1 proposes a word fix)
