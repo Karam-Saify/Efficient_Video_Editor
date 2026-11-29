@@ -107,6 +107,59 @@
         }
       }
     },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preset", "strength", "eq"],
+      "description": "Enhance lighting (H-0048). Set by the set_look op from measured source stats (src/look.py); every number is computed by code, never by an LLM (I-4). Rendered once on the concatenated output, before zooms and captions: hqdn3d (if denoise), eq, then colortemperature (if temperature_k).",
+      "properties": {
+        "preset": { "enum": ["auto", "brighter", "warm", "cool"] },
+        "strength": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "eq": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["brightness", "contrast", "saturation", "gamma"],
+          "properties": {
+            "brightness": { "type": "number", "minimum": -0.2, "maximum": 0.2 },
+            "contrast": { "type": "number", "minimum": 0.8, "maximum": 1.4 },
+            "saturation": { "type": "number", "minimum": 0.8, "maximum": 1.4 },
+            "gamma": { "type": "number", "minimum": 0.8, "maximum": 1.5 }
+          }
+        },
+        "temperature_k": { "type": "integer", "minimum": 4000, "maximum": 9500, "description": "FFmpeg colortemperature; 6500 is neutral, lower is warmer." },
+        "denoise": { "type": "boolean", "description": "Light hqdn3d before eq." },
+        "measured": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mean_luma", "contrast"],
+          "description": "Source stats the values were derived from (meta).",
+          "properties": {
+            "mean_luma": { "type": "number", "minimum": 0, "maximum": 1 },
+            "contrast": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "caption_layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position"],
+      "description": "Where every caption sits (H-0048): overrides the preset's ASS alignment and margin. auto=true: the band was picked by code from burned-in text density (src/look.py).",
+      "properties": {
+        "position": { "enum": ["top", "middle", "bottom"] },
+        "auto": { "type": "boolean" },
+        "text_density": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Static-edge density per band that Auto compared (meta).",
+          "properties": {
+            "top": { "type": "number", "minimum": 0, "maximum": 1 },
+            "middle": { "type": "number", "minimum": 0, "maximum": 1 },
+            "bottom": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
     "provenance": {
       "type": "object",
       "properties": {

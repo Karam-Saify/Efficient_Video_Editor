@@ -36,6 +36,21 @@ A field with kind `render` and rendered `n` is rejected by `src.validate` with `
 | `tracks.audio[].source` | render | y | n | extra audio tracks are not mixed: UNSUPPORTED_FIELD |
 | `tracks.audio[].gain_db` | render | y | n | not rendered |
 | `tracks.audio[].duck_under_speech` | render | y | n | not rendered |
+| `look.preset` | meta | y | n | auto/brighter/warm/cool: which rule chose the values (src/look.py) |
+| `look.strength` | meta | y | n | 0-100; already folded into the eq values |
+| `look.eq.brightness` | render | y | y | FFmpeg eq brightness, -0.2 to 0.2, on the concatenated output |
+| `look.eq.contrast` | render | y | y | FFmpeg eq contrast, 0.8 to 1.4 |
+| `look.eq.saturation` | render | y | y | FFmpeg eq saturation, 0.8 to 1.4 |
+| `look.eq.gamma` | render | y | y | FFmpeg eq gamma, 0.8 to 1.5 |
+| `look.temperature_k` | render | y | y | FFmpeg colortemperature after eq; 6500 neutral, lower = warmer |
+| `look.denoise` | render | y | y | light hqdn3d before eq |
+| `look.measured.mean_luma` | meta | y | n | source mean luma the values came from |
+| `look.measured.contrast` | meta | y | n | source luma standard deviation the values came from |
+| `caption_layout.position` | render | y | y | top / middle / bottom: overrides every preset's ASS alignment and margin |
+| `caption_layout.auto` | meta | y | n | true: picked by code from burned-in text density |
+| `caption_layout.text_density.top` | meta | y | n | static-edge density Auto measured in the top band |
+| `caption_layout.text_density.middle` | meta | y | n | same, middle band |
+| `caption_layout.text_density.bottom` | meta | y | n | same, bottom band |
 | `provenance.selection` | meta | y | n | free text; type-checked only |
 | `provenance.prompt_versions` | meta | y | n | object; type-checked only |
 | `provenance.model_ids` | meta | y | n | object; type-checked only |

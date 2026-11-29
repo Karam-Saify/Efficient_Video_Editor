@@ -30,8 +30,14 @@ def _ass_color(hex_rgb: str, alpha: int = 0) -> str:
     return f"&H{alpha:02X}{b}{g}{r}".upper()
 
 
-def _ass_style(name: str, st: dict[str, Any]) -> str:
+# H-0048 caption_layout.position -> (ASS numpad alignment, MarginV) for every preset; None keeps the preset's.
+POSITIONS = {"top": (8, 260), "middle": (5, 0), "bottom": (2, 320)}
+
+
+def _ass_style(name: str, st: dict[str, Any], position: str | None = None) -> str:
     """Bold 0 (Regular files only, EXP-008) and Encoding -1 (libass auto base direction, E6) for every preset."""
+    if position is not None:
+        st = {**st, "alignment": POSITIONS[position][0], "margin_v": POSITIONS[position][1]}
     return (f"Style: {name},{FONT_A},{st['size']},{_ass_color(st['color'])},&H000000FF,"
             f"{_ass_color(st['outline_color'], st['outline_alpha'])},{_ass_color(st['back_color'], st['back_alpha'])},"
             f"0,0,0,0,100,100,0,0,{st['border_style']},{st['outline']},{st['shadow']},{st['alignment']},60,60,"
@@ -56,7 +62,7 @@ def write_ass(tl: dict[str, Any], path: Path) -> None:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding",
-        *(_ass_style(n, st) for n, st in CAPTION_PRESETS.items()),
+        *(_ass_style(n, st, tl.get("caption_position")) for n, st in CAPTION_PRESETS.items()),
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     for it in sorted(cap["items"], key=lambda x: x["start"]):
@@ -108,6 +114,15 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
         cat.append(f"[v{i}][a{i}]")
     parts.append(f"{''.join(cat)}concat=n={len(cat)}:v=1:a=1[vc][ac]")
     vout = "vc"
+    if tl.get("look"):  # H-0048: once on the concatenated output, so preview and export share it; before zooms
+        lk, eq = tl["look"], tl["look"]["eq"]
+        chain = ["hqdn3d=1.5:1.5:3:3"] if lk.get("denoise") else []
+        chain.append(f"eq=brightness={eq['brightness']}:contrast={eq['contrast']}:saturation={eq['saturation']}"
+                     f":gamma={eq['gamma']}")
+        if lk.get("temperature_k"):
+            chain.append(f"colortemperature=temperature={lk['temperature_k']}")
+        parts.append(f"[vc]{','.join(chain)}[vl]")
+        vout = "vl"
     for i, z in enumerate(tl.get("zooms", [])):
         # H-0047: crop/scale only the zoom window (+1 frame each side); `enable` still decides which frames show it
         za, ze = max(0.0, round(z["at"] - 1 / fps, 6)), round(z["end"] + 1 / fps, 6)

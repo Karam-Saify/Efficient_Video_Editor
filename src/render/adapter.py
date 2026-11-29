@@ -35,4 +35,10 @@ def to_render_model(tl: dict[str, Any]) -> dict[str, Any]:
     if effects:
         model["zooms"] = [{"at": e["at_ms"] / 1000, "end": (e["at_ms"] + e["duration_ms"]) / 1000,
                            "scale": e.get("scale", ZOOM_DEFAULT_SCALE)} for e in effects if e["type"] == "zoom"]
+    if "look" in tl:  # H-0048: eq values were computed by src/look.py; the renderer only formats them
+        lk = tl["look"]
+        model["look"] = {"eq": dict(lk["eq"]), "temperature_k": lk.get("temperature_k"),
+                         "denoise": lk.get("denoise", False)}
+    if "caption_layout" in tl:
+        model["caption_position"] = tl["caption_layout"]["position"]
     return model
