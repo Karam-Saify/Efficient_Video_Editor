@@ -2,7 +2,7 @@
 <!-- The Operator updates this at the end of every session (/close). Keep it under 60 lines.
      If a HALT line exists at the very top, ALL work stops until the Founder clears it. -->
 
-**Last updated:** 2026-11-29 (mid-session snapshot) · **By:** Operator · **Session:** 5 (Studio, sequential steps on `proto/studio`)
+**Last updated:** 2026-11-29 (mid-session snapshot 2, after restart) · **By:** Operator · **Session:** 5 (Studio, sequential steps on `proto/studio`)
 
 **Work items live in `company/state/TRACKER.md`** (single source of truth; `python tools/tracker.py --check` runs in CI). This file is the session snapshot.
 
@@ -10,8 +10,11 @@
 **M0 → M1 in BUILD MODE** (ADR-0006, 2026-11-23 → review 2026-12-07). Two Founder exceptions allow parallel agents: ADR-0026 (level-up sprint) and **ADR-0027 (Studio prototype, ≤7 agents, branch `proto/studio`)**. The main tree is on `proto/studio` during the build.
 
 ## Now (running)
-- **Studio = sequential steps, one agent at a time (Founder 2026-11-29; replaces the 7-agent fan-out, which lost its work uncommitted).** **Step 1 DONE** (H-0047): `make studio` → port 8000 (keep PRIVATE, no token yet). Upload → language → auto edit → preview (~8.5 s/37 s clip) → caption style → auto zoom → Remix → undo/redo → export 1080x1920 (51 s). Review PASS, fixes merged, 491 tests green. **Step 2 (awaiting Founder go):** Enhance lighting + caption overlap on burned-in text + Arabic style names + ffprobe-missing 500. Then 3 caption animations · 4 auto SFX · 5 background blur (Beta). Create tab deferred. Every agent commits+pushes per unit and before 80% budget.
-- Yesterday's uncommitted worktree WIP was salvaged as `wip:` commits and pushed (studio-4/6/7, sprint/16,19,20,23,24,25,30). Old briefs H-0037..H-0044 are superseded unless a step reuses them.
+- **MVP sprint to 10 Dec (ADR-0029 + addendum 1; tracker epic E16 T-065..T-087).** Steps 1 and 2 done and reviewed (H-0047, H-0048). Running in parallel worktrees:
+  - `step3/captions` (.claude/worktrees/step3-captions): readable captions + auto contrast, word highlight + pop, Arabizi/Arabic-French tests, render-qa frame checks (H-0049, resumed after the session restart; WIP 46c4664)
+  - `step2b/access-editor` (.claude/worktrees/step2b-access): access token + rate limit, consent checkbox, caption editor (H-0050)
+  - Integrate captions first, then 2b/3b; ONE assurance review for both. Then: Playwright tests/ui + `make ui-test`, ASR robustness (T-085), creative sets Auto lighting strength (T-072), `acceptance-3clip` on available clips (T-086), end-of-day docs/MILESTONE_SUMMARY.md
+- Tooling: Playwright MCP 0.0.85 in .mcp.json (Chromium headless installed; tools load next session); skills acceptance-3clip, render-qa, daily
 
 ## Next (ordered)
 1. Integrate the Studio branches in order (H-0037 → H-0044 → H-0038 → H-0039 → H-0040 → H-0041 → H-0042 → H-0043); conflicts go back to the owning agent
