@@ -20,3 +20,13 @@ M1 Core edit loop safe (1 Dec) · M2 Readable, correctable Arabic captions (3 De
 - Supersedes the open-ended Studio step list; the sequential, one-agent-at-a-time build (2026-11-29) continues. ADR-0028 deferrals stay deferred.
 - Status "Works" in TRACKER/E16 needs R1 evidence (3 real clips, EN + AR). Until then a working feature is "Doing".
 - Revert: a Founder ADR that changes the date or the scope.
+
+## Addendum 1 (Founder, 2026-11-29)
+1. **Parallelism:** Step 3 (captions) and Step 2b+3b (access token, rate limit, consent checkbox, caption editor) run in two git worktrees (`step3/captions`, `step2b/access-editor`), one engineering agent each, owned paths only, caps as before. Integrate captions first, then 2b/3b; one review covers both.
+2. **Playwright MCP:** configured for agents; `tests/ui/` drives the Studio at phone (390×844) and desktop, EN and AR: upload → auto edit → caption style → lighting → remix → undo/redo → export. Screenshots go to `out/ui/<date>/` and are linked from TRACKER rows. `make ui-test` target.
+3. **Image checks:** for caption work, 3 frames per test clip are reviewed visually (connected Arabic letters, right-to-left order, mixed English words, outline readability, safe zones), with pass/fail recorded per frame.
+4. **Plan first** at the start of every step; transcription and render run as background tasks during acceptance runs.
+5. **Skills:** `.claude/skills/acceptance-3clip` (the T-086 run), `.claude/skills/render-qa` (frame extraction + visual caption check), and `/daily` converted into a skill.
+6. **Checkpoints:** if an experiment breaks the tree, rewind; do not patch forward.
+7. **Post-MVP backlog (not started):** headless nightly regression, GitHub Actions PR review, Agent SDK for the Director.
+- T-086 runs as soon as LABELS.csv + 2 Arabic clips exist; until then it runs on the clips we have and the result is reported honestly.
