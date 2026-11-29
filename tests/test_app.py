@@ -25,6 +25,7 @@ from src.edit.history import History  # noqa: E402
 from src.edit.ops import EditContext, OpError, total_ms  # noqa: E402
 
 DUR_S = 20.0
+TEST_TOKEN = "test-token-h0050"
 
 
 def _transcript() -> dict[str, Any]:
@@ -51,6 +52,7 @@ def clip(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def client(clip: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     data = ROOT / "studio_data" / f"_test-{uuid.uuid4().hex[:8]}"
     monkeypatch.setenv("STUDIO_DATA", str(data))
+    monkeypatch.setenv("STUDIO_TOKEN", TEST_TOKEN)  # H-0050: every /api call needs the token
 
     def fake_ingest(video: Path, language: str) -> tuple[dict[str, Any], dict[str, Any]]:
         p = probe(video)
@@ -58,7 +60,7 @@ def client(clip: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
 
     monkeypatch.setattr(server, "run_ingest", fake_ingest)
     app = server.create_app()
-    with TestClient(app) as c:
+    with TestClient(app, headers={"X-Studio-Token": TEST_TOKEN}) as c:
         c.studio = app.state.studio  # type: ignore[attr-defined]
         yield c
     vids = {json.loads(p.read_text())["video_id"] for p in data.glob("projects/*/project.json")}

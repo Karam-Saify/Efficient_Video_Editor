@@ -24,6 +24,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import auth
 from app.jobs import Jobs
 from app.tools import STUDIO_OPS, check_params
 from src.captions import captions_from_words, words_from_transcript
@@ -381,11 +382,18 @@ class Studio:
         }
 
 
-def create_app() -> FastAPI:
+def create_app(limits: dict[str, tuple[int, int]] | None = None) -> FastAPI:
     st = Studio()
     api = FastAPI(title="Studio", docs_url=None, redoc_url=None)
     api.state.studio = st
     api.add_middleware(BodyLimit)
+    token, created = auth.load_token(data_root())  # H-0050: every /api call needs it (app/auth.py)
+    where = "from STUDIO_TOKEN" if os.environ.get("STUDIO_TOKEN", "").strip() else \
+        f"{'new, ' if created else ''}stored in {data_root() / 'token'}"
+    print(f"Studio token ({where}). Open: http://localhost:8000/?t={token}", file=sys.stderr, flush=True)
+    api.state.limiter = auth.RateLimiter(limits)
+    api.add_middleware(auth.Guard, token=token, limiter=api.state.limiter,  # added last = outermost
+                       secure_cookie=os.environ.get("STUDIO_SECURE_COOKIE") == "1")
 
     @api.exception_handler(ApiError)
     async def _api_err(_: Request, e: ApiError) -> JSONResponse:
