@@ -11,7 +11,7 @@
 ## Sequencing (Operator proposal: the Studio stays the main line, each item lands where it is used)
 | Item | When | Why |
 |---|---|---|
-| 3 + 4 rules (≤15 lines total in METRICS.md + a tag column in TRACKER) | Now, small | Cheap; makes every Studio failure count from today |
+| 3 + 4 rules (≤15 lines in METRICS.md; failure rows titled "[TAG] …", no TRACKER column change) | Now, small | Cheap; makes every Studio failure count from today |
 | 2 Arabizi/French caption tests | Folded into Studio Step 3 (caption animations) | Same code path; one agent, one review |
 | 1 Vocabulary v0 | Small creative-lead job alongside Step 2 (data/ only, no code conflict) | Data asset; its consumer (Director, chat edits) does not exist yet |
 | 5 Director rule | Applied when the Director is built; the Studio's "what changed" note already follows it | No Director code exists today |

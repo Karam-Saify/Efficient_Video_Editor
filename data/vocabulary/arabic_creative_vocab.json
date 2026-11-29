@@ -1,0 +1,2782 @@
+{
+  "version": "0.1",
+  "entries": [
+    {
+      "id": "v001-pace",
+      "area": "pace",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خليه أسرع",
+          "خلّيه أسرع شوي",
+          "سرّعو"
+        ],
+        "arabizi": [
+          "khalleh asra3",
+          "khalliyo asra3 shwayy",
+          "sarra3o"
+        ],
+        "other": [
+          "make it faster"
+        ]
+      },
+      "concept": "Make the whole edit feel faster: fewer pauses, tighter cuts.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        },
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": "<~15% shorter than current>"
+          }
+        }
+      ],
+      "ambiguity": "Faster = remove silences, or speed up playback (future), or shorten total? Default: remove silences, then say so in one line.",
+      "examples": [
+        {
+          "input": "خليه أسرع شوي",
+          "expected": "auto_edit removes silences; note shows seconds removed"
+        },
+        {
+          "input": "khalleh asra3",
+          "expected": "same"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v002-pace",
+      "area": "pace",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "ضبّطلي الإيقاع",
+          "الريتم بطيء"
+        ],
+        "arabizi": [
+          "zabbetli el rhythm",
+          "el rhythm batee2"
+        ],
+        "other": [
+          "fix the pacing",
+          "le rythme est lent"
+        ]
+      },
+      "concept": "Pacing feels slow; tighten dead air and add visual changes.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "medium"
+          }
+        }
+      ],
+      "ambiguity": "Does not say where; apply globally and offer to adjust.",
+      "examples": [
+        {
+          "input": "el rhythm batee2 ktir",
+          "expected": "auto_edit + auto_zoom medium"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v003-pace",
+      "area": "pace",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "كتير بطيء",
+          "عم يطوّل"
+        ],
+        "arabizi": [
+          "ktir batee2",
+          "3am yettawwal"
+        ],
+        "other": [
+          "too slow",
+          "drags"
+        ]
+      },
+      "concept": "The video drags; viewer would scroll away.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        },
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": "<shorter>"
+          }
+        }
+      ],
+      "ambiguity": "Could be about one section or the whole clip. Ask which part only if the clip is over 45 s.",
+      "examples": [
+        {
+          "input": "ktir batee2 hal fidyo",
+          "expected": "auto_edit then report"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v004-pace",
+      "area": "pace",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خليه fast",
+          "خلي الكات سريع"
+        ],
+        "arabizi": [
+          "khalleh fast",
+          "khalli el cut sari3"
+        ],
+        "other": [
+          "make cuts snappy",
+          "fast cuts"
+        ]
+      },
+      "concept": "Quicker cutting rhythm, shorter shots.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "high"
+          }
+        }
+      ],
+      "ambiguity": "Fast cuts vs fast speech; no speed-ramp op exists.",
+      "examples": [
+        {
+          "input": "khalleh fast w snappy",
+          "expected": "auto_edit + auto_zoom high"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v005-pace",
+      "area": "pace",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "بدّو نفَس",
+          "ريّحو شوي",
+          "خليه أبطأ"
+        ],
+        "arabizi": [
+          "baddo nafas",
+          "rayyo7o shwayy",
+          "khalleh abta2"
+        ],
+        "other": [
+          "let it breathe",
+          "slow down"
+        ]
+      },
+      "concept": "Opposite: too rushed; keep pauses, fewer zooms.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "low"
+          }
+        },
+        {
+          "op": "playback_speed",
+          "params": {
+            "factor": 0.9
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Conflicts with earlier tightening; the later instruction wins, say what was reverted.",
+      "examples": [
+        {
+          "input": "baddo nafas shwayy",
+          "expected": "auto_zoom low; no further removal"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v006-pace",
+      "area": "pace",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الصمت",
+          "شيل السكتات",
+          "وقّف الفراغات"
+        ],
+        "arabizi": [
+          "shil el samt",
+          "shil el sakatat"
+        ],
+        "other": [
+          "remove the silences",
+          "cut dead air"
+        ]
+      },
+      "concept": "Remove silent gaps.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        }
+      ],
+      "ambiguity": "Clear. auto_edit removes silences over a threshold.",
+      "examples": [
+        {
+          "input": "shil el sakatat",
+          "expected": "auto_edit"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v007-pace",
+      "area": "pace",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "اجعل الإيقاع أسرع",
+          "زد من سرعة المونتاج"
+        ],
+        "arabizi": [],
+        "other": [
+          "increase the pace"
+        ]
+      },
+      "concept": "Faster editing rhythm.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "medium"
+          }
+        }
+      ],
+      "ambiguity": "Same as Lebanese variant; formal register does not change the op.",
+      "examples": [
+        {
+          "input": "اجعل الإيقاع أسرع",
+          "expected": "auto_edit + auto_zoom"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v008-pace",
+      "area": "pace",
+      "dialect": [
+        "gulf"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خله أسرع",
+          "سرّعه شوي",
+          "مرة بطيء"
+        ],
+        "arabizi": [
+          "khalleh asra3",
+          "marra bate2"
+        ],
+        "other": [
+          "too slow"
+        ]
+      },
+      "concept": "Faster and tighter.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        }
+      ],
+      "ambiguity": "Gulf 'شوي' = a little; apply a light change.",
+      "examples": [
+        {
+          "input": "مرة بطيء خله أسرع",
+          "expected": "auto_edit"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v009-pace",
+      "area": "pace",
+      "dialect": [
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خليه أسرع",
+          "بطيء أوي",
+          "قصّر الفراغات"
+        ],
+        "arabizi": [
+          "khalleeh asra3",
+          "bati2 awi"
+        ],
+        "other": [
+          "too slow"
+        ]
+      },
+      "concept": "Faster and tighter.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        }
+      ],
+      "ambiguity": "'أوي' is intensity, not a number.",
+      "examples": [
+        {
+          "input": "بطيء أوي خليه أسرع",
+          "expected": "auto_edit"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v010-cut",
+      "area": "cut",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيلي الجزء الممل",
+          "قصّ الحشو",
+          "شيل الطويل"
+        ],
+        "arabizi": [
+          "shilli el joz2 el mmel",
+          "2uss el 7ashwe"
+        ],
+        "other": [
+          "cut the boring part"
+        ]
+      },
+      "concept": "Remove a boring or filler section.",
+      "candidate_ops": [
+        {
+          "op": "delete_words",
+          "params": {
+            "word_ids": "<ids from transcript>"
+          }
+        },
+        {
+          "op": "trim",
+          "params": {
+            "start_ms": "<s>",
+            "end_ms": "<e>"
+          }
+        }
+      ],
+      "ambiguity": "Which part is boring is subjective; if no timestamp, propose candidates from the transcript, or ask one short question.",
+      "examples": [
+        {
+          "input": "shilli el joz2 el mmel",
+          "expected": "ask which part, or propose lowest-scored span"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v011-cut",
+      "area": "cut",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الكلمة هيدي",
+          "احذف 'يعني'",
+          "شيل كل يعني"
+        ],
+        "arabizi": [
+          "shil hal kelme",
+          "shil 'ya3ni'"
+        ],
+        "other": [
+          "delete this word"
+        ]
+      },
+      "concept": "Delete specific words.",
+      "candidate_ops": [
+        {
+          "op": "delete_words",
+          "params": {
+            "word_ids": "<matching ids>"
+          }
+        }
+      ],
+      "ambiguity": "A repeated word: all occurrences or one? Default: the one nearest the timestamp.",
+      "examples": [
+        {
+          "input": "shil kell 'ya3ni'",
+          "expected": "delete_words all ya3ni ids"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v012-cut",
+      "area": "cut",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الإيهات",
+          "شيل التردد",
+          "شيل ال uh"
+        ],
+        "arabizi": [
+          "shil el eh eh",
+          "shil el taraddod"
+        ],
+        "other": [
+          "remove ums and uhs",
+          "remove fillers"
+        ]
+      },
+      "concept": "Remove hesitations and fillers.",
+      "candidate_ops": [
+        {
+          "op": "delete_words",
+          "params": {
+            "word_ids": "<filler ids>"
+          }
+        }
+      ],
+      "ambiguity": "Filler lexicon differs per dialect (يعني، إيه، هيك، تا قلك); needs a dialect-aware filler list.",
+      "examples": [
+        {
+          "input": "shil el eh eh",
+          "expected": "delete filler words"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v013-cut",
+      "area": "cut",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "بلّش من هون",
+          "ابدا من الثانية 5"
+        ],
+        "arabizi": [
+          "ballesh min hon",
+          "ebda2 mn el sanye 5"
+        ],
+        "other": [
+          "start from here"
+        ]
+      },
+      "concept": "Cut everything before a point.",
+      "candidate_ops": [
+        {
+          "op": "trim",
+          "params": {
+            "start_ms": "<t>",
+            "end_ms": "<end>"
+          }
+        }
+      ],
+      "ambiguity": "'Here' needs a playhead; in chat it needs a timestamp.",
+      "examples": [
+        {
+          "input": "ballesh mn el sanye 4",
+          "expected": "trim start_ms=4000"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v014-cut",
+      "area": "cut",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلص هون",
+          "وقّف بعد هالجملة",
+          "قصّ النهاية"
+        ],
+        "arabizi": [
+          "khalas hon",
+          "wa22ef ba3d hal jumle"
+        ],
+        "other": [
+          "end here",
+          "cut the ending"
+        ]
+      },
+      "concept": "Cut everything after a point.",
+      "candidate_ops": [
+        {
+          "op": "trim",
+          "params": {
+            "start_ms": 0,
+            "end_ms": "<t>"
+          }
+        }
+      ],
+      "ambiguity": "Must not cut mid-word; the op snaps to word boundaries.",
+      "examples": [
+        {
+          "input": "wa22ef ba3d hal jumle",
+          "expected": "trim end at sentence end"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v015-cut",
+      "area": "cut",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "اعمل cut هون",
+          "قصّلي هيدا"
+        ],
+        "arabizi": [
+          "3mol cut hon",
+          "2ussli hayda"
+        ],
+        "other": [
+          "couper ça"
+        ]
+      },
+      "concept": "Cut this moment.",
+      "candidate_ops": [
+        {
+          "op": "trim",
+          "params": {
+            "start_ms": "<s>",
+            "end_ms": "<e>"
+          }
+        }
+      ],
+      "ambiguity": "'Cut' may mean a transition cut, not a deletion. Default: delete.",
+      "examples": [
+        {
+          "input": "3mol cut hon",
+          "expected": "trim span"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v016-cut",
+      "area": "cut",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل أول جملة",
+          "شيل المقدمة"
+        ],
+        "arabizi": [
+          "shil awwal jumle",
+          "shil el muqaddime"
+        ],
+        "other": [
+          "remove the intro"
+        ]
+      },
+      "concept": "Remove the intro or preamble.",
+      "candidate_ops": [
+        {
+          "op": "delete_words",
+          "params": {
+            "word_ids": "<first sentence ids>"
+          }
+        }
+      ],
+      "ambiguity": "Intro boundary is inferred from the first sentence end.",
+      "examples": [
+        {
+          "input": "shil el muqaddime",
+          "expected": "delete first sentence"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v017-cut",
+      "area": "cut",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "احذف الجزء الممل",
+          "اقطع هذا المقطع"
+        ],
+        "arabizi": [],
+        "other": [
+          "delete the boring part"
+        ]
+      },
+      "concept": "Remove a section.",
+      "candidate_ops": [
+        {
+          "op": "trim",
+          "params": {
+            "start_ms": "<s>",
+            "end_ms": "<e>"
+          }
+        }
+      ],
+      "ambiguity": "Same ambiguity as dialect form.",
+      "examples": [
+        {
+          "input": "احذف الجزء الممل",
+          "expected": "propose span"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v018-cut",
+      "area": "cut",
+      "dialect": [
+        "gulf"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الحشو",
+          "قص الفراغ"
+        ],
+        "arabizi": [
+          "shil el 7asho"
+        ],
+        "other": [
+          "cut the filler"
+        ]
+      },
+      "concept": "Remove filler.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        }
+      ],
+      "ambiguity": "Gulf 'حشو' = padding.",
+      "examples": [
+        {
+          "input": "شيل الحشو",
+          "expected": "auto_edit"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v019-cut",
+      "area": "cut",
+      "dialect": [
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الجزء الملل",
+          "امسح الكلمة دي"
+        ],
+        "arabizi": [
+          "sheel el gozz el mel"
+        ],
+        "other": [
+          "delete this"
+        ]
+      },
+      "concept": "Remove section or word.",
+      "candidate_ops": [
+        {
+          "op": "delete_words",
+          "params": {
+            "word_ids": "<ids>"
+          }
+        }
+      ],
+      "ambiguity": "'دي' is deictic; needs a target.",
+      "examples": [
+        {
+          "input": "امسح الكلمة دي",
+          "expected": "ask which word"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v020-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "كبّر الكابشن",
+          "كبّر الخط",
+          "الترجمة صغيرة"
+        ],
+        "arabizi": [
+          "kabber el caption",
+          "kabber el khatt"
+        ],
+        "other": [
+          "bigger captions"
+        ]
+      },
+      "concept": "Captions larger and bolder.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "bold_box"
+          }
+        }
+      ],
+      "ambiguity": "Only presets exist (clean, bold_box, hook); no raw font size op.",
+      "examples": [
+        {
+          "input": "kabber el caption",
+          "expected": "set_caption_style bold_box"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v021-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلّي الكابشن أنضف",
+          "بدي ستايل بسيط"
+        ],
+        "arabizi": [
+          "khalli el caption anda3",
+          "baddi style basit"
+        ],
+        "other": [
+          "clean captions"
+        ]
+      },
+      "concept": "Minimal caption style.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "clean"
+          }
+        }
+      ],
+      "ambiguity": "Clean vs smaller: map to clean preset.",
+      "examples": [
+        {
+          "input": "baddi style basit",
+          "expected": "clean"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v022-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "حطّلي ترجمة",
+          "ضيف كابشن",
+          "بدي subtitles"
+        ],
+        "arabizi": [
+          "7etteli tarjame",
+          "dif caption"
+        ],
+        "other": [
+          "add subtitles",
+          "add captions"
+        ]
+      },
+      "concept": "Add captions in the spoken language.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "clean"
+          }
+        }
+      ],
+      "ambiguity": "'ترجمة' means translation, but Lebanese creators use it for subtitles. Do not translate unless asked.",
+      "examples": [
+        {
+          "input": "7etteli tarjame",
+          "expected": "captions in same language; ask only if translation seems intended"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v023-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "الكابشن مش مضبوط",
+          "الكلمات مش مع الصوت"
+        ],
+        "arabizi": [
+          "el caption msh madbout",
+          "el kalemet msh ma3 el sot"
+        ],
+        "other": [
+          "captions out of sync"
+        ]
+      },
+      "concept": "Caption timing off.",
+      "candidate_ops": [
+        {
+          "op": "resync_captions",
+          "params": {},
+          "future": true
+        }
+      ],
+      "ambiguity": "Timing bug vs perception; classify as RENDER or ASR error.",
+      "examples": [
+        {
+          "input": "el caption msh ma3 el sot",
+          "expected": "flag as timing issue, log source tag"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v024-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الكابشن",
+          "بلا ترجمة"
+        ],
+        "arabizi": [
+          "shil el caption",
+          "bala tarjame"
+        ],
+        "other": [
+          "no captions"
+        ]
+      },
+      "concept": "Hide captions.",
+      "candidate_ops": [
+        {
+          "op": "remove_captions",
+          "params": {},
+          "future": true
+        }
+      ],
+      "ambiguity": "Muted viewing makes this risky: warn that most Shorts are watched muted.",
+      "examples": [
+        {
+          "input": "bala tarjame",
+          "expected": "remove with one-line warning"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v025-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "لوّن الكلمة المهمة",
+          "هايلايت عالكلمة",
+          "خلّي الكلمة تلمع"
+        ],
+        "arabizi": [
+          "lawwen el kelme el mohimme",
+          "highlight 3al kelme"
+        ],
+        "other": [
+          "highlight keywords"
+        ]
+      },
+      "concept": "Highlight emphasised words.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "hook"
+          }
+        },
+        {
+          "op": "highlight_words",
+          "params": {
+            "word_ids": "<ids>"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Which words? Default: LLM-chosen keywords.",
+      "examples": [
+        {
+          "input": "highlight 3al kelme el mohimme",
+          "expected": "highlight keywords"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v026-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "الكابشن لازم يرتفع",
+          "طلّعو عالأعلى",
+          "مغطّي وجهي"
+        ],
+        "arabizi": [
+          "el caption lezem yertfe3",
+          "tal3o 3al a3la"
+        ],
+        "other": [
+          "move captions up"
+        ]
+      },
+      "concept": "Raise caption position out of UI zone.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_position",
+          "params": {
+            "position": "auto"
+          }
+        }
+      ],
+      "ambiguity": "Safe-zone rule: captions must stay clear of platform UI.",
+      "examples": [
+        {
+          "input": "el caption 3am yghatti wejje",
+          "expected": "reposition"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v027-captions",
+      "area": "captions",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "حط كابشن بالعربي وبالإنجليزي",
+          "bilingual"
+        ],
+        "arabizi": [
+          "7ot caption 3arabi w english"
+        ],
+        "other": [
+          "bilingual captions"
+        ]
+      },
+      "concept": "Arabic plus English line.",
+      "candidate_ops": [
+        {
+          "op": "apply_recipe",
+          "params": {
+            "recipe": "R12-bilingual"
+          }
+        }
+      ],
+      "ambiguity": "Both on screen or two versions?",
+      "examples": [
+        {
+          "input": "7ot caption 3arabi w english",
+          "expected": "R12-bilingual"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v028-captions",
+      "area": "captions",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "الكابشن غلط",
+          "في غلطة بالكلمة"
+        ],
+        "arabizi": [
+          "el caption ghalat",
+          "fi ghalta bil kelme"
+        ],
+        "other": [
+          "fix the typo"
+        ]
+      },
+      "concept": "Fix wrong text.",
+      "candidate_ops": [
+        {
+          "op": "edit_caption_text",
+          "params": {
+            "id": "<c>",
+            "text": "<fix>"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Keep dialect spelling; never normalise to MSA.",
+      "examples": [
+        {
+          "input": "fi ghalta bil kelme",
+          "expected": "ask which; keep dialect"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v029-captions",
+      "area": "captions",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "كبّر الترجمة",
+          "أضف ترجمة نصية"
+        ],
+        "arabizi": [],
+        "other": [
+          "bigger subtitles"
+        ]
+      },
+      "concept": "Larger/added captions.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "bold_box"
+          }
+        }
+      ],
+      "ambiguity": "Ambiguous between size and style.",
+      "examples": [
+        {
+          "input": "كبّر الترجمة",
+          "expected": "bold_box"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v030-captions",
+      "area": "captions",
+      "dialect": [
+        "gulf"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "كبّر الخط",
+          "حط سب تايتل"
+        ],
+        "arabizi": [
+          "kabbir el khat"
+        ],
+        "other": [
+          "subtitles"
+        ]
+      },
+      "concept": "Larger/added captions.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "bold_box"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "حط سب تايتل",
+          "expected": "captions on"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v031-captions",
+      "area": "captions",
+      "dialect": [
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "كبّر الكابشن",
+          "الكلام صغير"
+        ],
+        "arabizi": [
+          "kabbar el caption"
+        ],
+        "other": [
+          "bigger captions"
+        ]
+      },
+      "concept": "Larger captions.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "bold_box"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "الكابشن صغير",
+          "expected": "bold_box"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v032-zoom",
+      "area": "zoom",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "زوّم شوي",
+          "قرّب عالوجه",
+          "كبّر الصورة"
+        ],
+        "arabizi": [
+          "zoom shwayy",
+          "2arreb 3al wejj"
+        ],
+        "other": [
+          "zoom in"
+        ]
+      },
+      "concept": "Punch-in zoom.",
+      "candidate_ops": [
+        {
+          "op": "add_zoom",
+          "params": {
+            "at_ms": "<t>",
+            "scale": 1.15,
+            "duration_ms": 600
+          }
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "low"
+          }
+        }
+      ],
+      "ambiguity": "Local (at a moment) vs global. No timestamp: auto_zoom.",
+      "examples": [
+        {
+          "input": "zoom shwayy",
+          "expected": "auto_zoom low"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v033-zoom",
+      "area": "zoom",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "زوم أكتر",
+          "حطّ زومات",
+          "خلّيه ديناميك"
+        ],
+        "arabizi": [
+          "zoom aktar",
+          "7ot zoomet"
+        ],
+        "other": [
+          "more zooms",
+          "make it dynamic"
+        ]
+      },
+      "concept": "More frequent zooms.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "high"
+          }
+        }
+      ],
+      "ambiguity": "'Dynamic' may also mean music or cuts.",
+      "examples": [
+        {
+          "input": "khalleh dynamic",
+          "expected": "auto_zoom medium + say why"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v034-zoom",
+      "area": "zoom",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "بلا زوم",
+          "شيل الزومات",
+          "كتير زوم"
+        ],
+        "arabizi": [
+          "bala zoom",
+          "shil el zoomet"
+        ],
+        "other": [
+          "no zoom"
+        ]
+      },
+      "concept": "Remove zooms.",
+      "candidate_ops": [
+        {
+          "op": "clear_zooms",
+          "params": {},
+          "future": true
+        }
+      ],
+      "ambiguity": "Today auto_zoom replaces zooms; removal op missing.",
+      "examples": [
+        {
+          "input": "ktir zoom",
+          "expected": "auto_zoom low"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v035-zoom",
+      "area": "zoom",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "اعمل punch-in عالنكتة",
+          "زوم عالجملة"
+        ],
+        "arabizi": [
+          "3mol punch in 3an-nokte"
+        ],
+        "other": [
+          "punch-in on the punchline"
+        ]
+      },
+      "concept": "Zoom on one emphasised moment.",
+      "candidate_ops": [
+        {
+          "op": "add_zoom",
+          "params": {
+            "at_ms": "<punchline start>",
+            "scale": 1.2,
+            "duration_ms": 700
+          }
+        }
+      ],
+      "ambiguity": "Punchline detection needs transcript.",
+      "examples": [
+        {
+          "input": "punch in 3al jumle",
+          "expected": "add_zoom at caption start"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v036-zoom",
+      "area": "zoom",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلّي الكاميرا تتحرك",
+          "اعمل حركة"
+        ],
+        "arabizi": [
+          "khalli el camera tet7arrak"
+        ],
+        "other": [
+          "add camera motion"
+        ]
+      },
+      "concept": "Slow push or pan.",
+      "candidate_ops": [
+        {
+          "op": "slow_push",
+          "params": {
+            "scale": 1.1
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Different from punch-in.",
+      "examples": [
+        {
+          "input": "7arrak el camera",
+          "expected": "future op"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v037-zoom",
+      "area": "zoom",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "قرّب الصورة",
+          "أضف تكبيراً"
+        ],
+        "arabizi": [],
+        "other": [
+          "zoom in"
+        ]
+      },
+      "concept": "Zoom in.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "medium"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "قرّب الصورة",
+          "expected": "auto_zoom"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v038-zoom",
+      "area": "zoom",
+      "dialect": [
+        "gulf",
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "زووم",
+          "قرب شوي"
+        ],
+        "arabizi": [
+          "zoom",
+          "2arreb shwaya"
+        ],
+        "other": [
+          "zoom"
+        ]
+      },
+      "concept": "Zoom in.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "low"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "قرب شوي",
+          "expected": "low zoom"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v039-sound",
+      "area": "sound",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "زبّطلي الصوت",
+          "الصوت مش واضح",
+          "حسّن الصوت"
+        ],
+        "arabizi": [
+          "zabbetli el sot",
+          "el sot msh wade7"
+        ],
+        "other": [
+          "fix the audio"
+        ]
+      },
+      "concept": "Improve clarity: loudness and noise.",
+      "candidate_ops": [
+        {
+          "op": "normalize_audio",
+          "params": {
+            "lufs": -14
+          },
+          "future": true
+        },
+        {
+          "op": "denoise",
+          "params": {},
+          "future": true
+        }
+      ],
+      "ambiguity": "Which defect: low, noisy, or echo? Default: normalise then denoise.",
+      "examples": [
+        {
+          "input": "zabbetli el sot",
+          "expected": "normalise + denoise (future)"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v040-sound",
+      "area": "sound",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "حطّ موسيقى",
+          "بدي ميوزك",
+          "ضيف أغنية"
+        ],
+        "arabizi": [
+          "7ot musica",
+          "baddi music"
+        ],
+        "other": [
+          "add music"
+        ]
+      },
+      "concept": "Background music.",
+      "candidate_ops": [
+        {
+          "op": "add_music",
+          "params": {
+            "track": "<licensed id>",
+            "gain_db": -18
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Needs a track with a rights record; never use unlicensed audio.",
+      "examples": [
+        {
+          "input": "7ot musica hadye",
+          "expected": "future; pick from licensed library"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v041-sound",
+      "area": "sound",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "وطّي الموسيقى",
+          "الموسيقى عالية",
+          "خفّف الميوزك"
+        ],
+        "arabizi": [
+          "wette el musica",
+          "el music 3alye"
+        ],
+        "other": [
+          "lower the music"
+        ]
+      },
+      "concept": "Music too loud under voice.",
+      "candidate_ops": [
+        {
+          "op": "set_music_gain",
+          "params": {
+            "delta_db": -6
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Fixed ducking could solve it.",
+      "examples": [
+        {
+          "input": "wette el music",
+          "expected": "-6 dB"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v042-sound",
+      "area": "sound",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "علّي الصوت",
+          "صوتو واطي"
+        ],
+        "arabizi": [
+          "3alli el sot",
+          "sotto wati"
+        ],
+        "other": [
+          "louder voice"
+        ]
+      },
+      "concept": "Increase voice loudness.",
+      "candidate_ops": [
+        {
+          "op": "normalize_audio",
+          "params": {
+            "lufs": -14
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Platform loudness target.",
+      "examples": [
+        {
+          "input": "sotto wati",
+          "expected": "normalise"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v043-sound",
+      "area": "sound",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "حط sound effect",
+          "حط whoosh عالقطعة"
+        ],
+        "arabizi": [
+          "7ot sfx",
+          "7ot whoosh"
+        ],
+        "other": [
+          "add sound effects"
+        ]
+      },
+      "concept": "SFX on cuts.",
+      "candidate_ops": [
+        {
+          "op": "add_sfx",
+          "params": {
+            "kind": "whoosh"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Rights record needed.",
+      "examples": [
+        {
+          "input": "7ot whoosh",
+          "expected": "future"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v044-sound",
+      "area": "sound",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الموسيقى",
+          "بلا ميوزك"
+        ],
+        "arabizi": [
+          "shil el musica",
+          "bala music"
+        ],
+        "other": [
+          "no music"
+        ]
+      },
+      "concept": "Remove music.",
+      "candidate_ops": [
+        {
+          "op": "remove_music",
+          "params": {},
+          "future": true
+        }
+      ],
+      "ambiguity": "Original audio may contain music.",
+      "examples": [
+        {
+          "input": "bala music",
+          "expected": "future"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v045-sound",
+      "area": "sound",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "حسّن جودة الصوت",
+          "أضف موسيقى هادئة"
+        ],
+        "arabizi": [],
+        "other": [
+          "improve audio"
+        ]
+      },
+      "concept": "Audio fix or music.",
+      "candidate_ops": [
+        {
+          "op": "normalize_audio",
+          "params": {
+            "lufs": -14
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Two intents in the phrase.",
+      "examples": [
+        {
+          "input": "حسّن جودة الصوت",
+          "expected": "normalise"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v046-sound",
+      "area": "sound",
+      "dialect": [
+        "gulf",
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "الصوت واطي",
+          "حط موسيقى"
+        ],
+        "arabizi": [
+          "el sot wati"
+        ],
+        "other": [
+          "audio low"
+        ]
+      },
+      "concept": "Louder voice, music.",
+      "candidate_ops": [
+        {
+          "op": "normalize_audio",
+          "params": {
+            "lufs": -14
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "الصوت واطي",
+          "expected": "normalise"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v047-look",
+      "area": "look",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلّيه أحلى",
+          "حلّيلي الصورة",
+          "أحلى لون"
+        ],
+        "arabizi": [
+          "khalleh a7la",
+          "7alli el sora"
+        ],
+        "other": [
+          "make it prettier"
+        ]
+      },
+      "concept": "Vague beautify: colour and brightness.",
+      "candidate_ops": [
+        {
+          "op": "color_grade",
+          "params": {
+            "preset": "vivid"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Vague; apply safe default and say what changed, or ask one question.",
+      "examples": [
+        {
+          "input": "khalleh a7la",
+          "expected": "vivid grade + note"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v048-look",
+      "area": "look",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "الصورة غامقة",
+          "نوّرلي الصورة",
+          "الإضاءة ضعيفة"
+        ],
+        "arabizi": [
+          "el sora gh2me",
+          "nawwerli"
+        ],
+        "other": [
+          "too dark",
+          "brighten"
+        ]
+      },
+      "concept": "Raise exposure.",
+      "candidate_ops": [
+        {
+          "op": "set_look",
+          "params": {
+            "preset": "brighter",
+            "strength": 60
+          }
+        }
+      ],
+      "ambiguity": "Do not blow highlights.",
+      "examples": [
+        {
+          "input": "nawwerli el sora",
+          "expected": "+0.5 EV"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v049-look",
+      "area": "look",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "حط فلتر سينمائي",
+          "cinematic look"
+        ],
+        "arabizi": [
+          "7ot filter cinematic"
+        ],
+        "other": [
+          "cinematic filter"
+        ]
+      },
+      "concept": "Cinematic grade.",
+      "candidate_ops": [
+        {
+          "op": "color_grade",
+          "params": {
+            "preset": "cinematic"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Cinematic = look, not aspect ratio.",
+      "examples": [
+        {
+          "input": "7ot filter cinematic",
+          "expected": "grade"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v050-look",
+      "area": "look",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "الألوان باهتة",
+          "زيد الألوان"
+        ],
+        "arabizi": [
+          "el alwen bahte",
+          "zid el alwen"
+        ],
+        "other": [
+          "boost colours"
+        ]
+      },
+      "concept": "More saturation.",
+      "candidate_ops": [
+        {
+          "op": "color_grade",
+          "params": {
+            "preset": "vivid"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Skin tones.",
+      "examples": [
+        {
+          "input": "el alwen bahte",
+          "expected": "saturation up"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v051-look",
+      "area": "look",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "شيل الخلفية",
+          "غيّر الخلفية",
+          "بلّر الخلفية"
+        ],
+        "arabizi": [
+          "shil el khalfiyye",
+          "blur el khalfiyye"
+        ],
+        "other": [
+          "remove background"
+        ]
+      },
+      "concept": "Background change.",
+      "candidate_ops": [
+        {
+          "op": "background_blur",
+          "params": {},
+          "future": true
+        }
+      ],
+      "ambiguity": "Remove vs blur vs replace.",
+      "examples": [
+        {
+          "input": "blur el khalfiyye",
+          "expected": "future"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v052-look",
+      "area": "look",
+      "dialect": [
+        "msa",
+        "gulf"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "حسّن الإضاءة",
+          "اجعل الألوان أكثر حيوية"
+        ],
+        "arabizi": [],
+        "other": [
+          "improve lighting"
+        ]
+      },
+      "concept": "Exposure/colour.",
+      "candidate_ops": [
+        {
+          "op": "set_look",
+          "params": {
+            "preset": "brighter",
+            "strength": 60
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "حسّن الإضاءة",
+          "expected": "exposure"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v053-hook",
+      "area": "hook",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "بدّي هوك أقوى",
+          "الأول ضعيف",
+          "ابدا بشي بيشدّ"
+        ],
+        "arabizi": [
+          "baddi hook a2wa",
+          "el awwal da3if"
+        ],
+        "other": [
+          "stronger hook"
+        ]
+      },
+      "concept": "Strengthen the first 1.5 s.",
+      "candidate_ops": [
+        {
+          "op": "apply_recipe",
+          "params": {
+            "recipe": "R09-story-hook"
+          }
+        },
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "hook"
+          }
+        }
+      ],
+      "ambiguity": "Reorder vs add title vs cut intro; default: hook caption plus intro cut.",
+      "examples": [
+        {
+          "input": "baddi hook a2wa",
+          "expected": "recipe R09 + hook preset"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v054-hook",
+      "area": "hook",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "قدّم أحلى جملة عالأول",
+          "حطّ الخلاصة بالبداية"
+        ],
+        "arabizi": [
+          "2addem a7la jumle 3al awwal"
+        ],
+        "other": [
+          "move the best line first"
+        ]
+      },
+      "concept": "Reorder best moment first.",
+      "candidate_ops": [
+        {
+          "op": "reorder_clips",
+          "params": {
+            "to_front": "<span>"
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Which line is 'best' is LLM judgment; verify by timestamps.",
+      "examples": [
+        {
+          "input": "7ot el khulasa bil bedeye",
+          "expected": "future reorder"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v055-hook",
+      "area": "hook",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "حط عنوان بالأول",
+          "title card",
+          "ajoute un titre"
+        ],
+        "arabizi": [
+          "7ot 3enwen bil awwal"
+        ],
+        "other": [
+          "add a title at start"
+        ]
+      },
+      "concept": "Title overlay.",
+      "candidate_ops": [
+        {
+          "op": "add_title",
+          "params": {
+            "text": "<t>",
+            "duration_ms": 1500
+          },
+          "future": true
+        }
+      ],
+      "ambiguity": "Text language follows video.",
+      "examples": [
+        {
+          "input": "7ot 3enwen",
+          "expected": "future"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v056-hook",
+      "area": "hook",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "اعمل سؤال بالأول",
+          "ابدا بسؤال"
+        ],
+        "arabizi": [
+          "3mol su2al bil awwal"
+        ],
+        "other": [
+          "start with a question"
+        ]
+      },
+      "concept": "Question hook.",
+      "candidate_ops": [
+        {
+          "op": "apply_recipe",
+          "params": {
+            "recipe": "R08-faq-answer"
+          }
+        }
+      ],
+      "ambiguity": "Needs generated text.",
+      "examples": [
+        {
+          "input": "ebda2 b su2al",
+          "expected": "recipe + title"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v057-hook",
+      "area": "hook",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "قوِّ البداية",
+          "اجعل المقدمة جذابة"
+        ],
+        "arabizi": [],
+        "other": [
+          "strong opening"
+        ]
+      },
+      "concept": "Strengthen opening.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "hook"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "قوِّ البداية",
+          "expected": "hook"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v058-length",
+      "area": "length",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "قصّرو لـ30 ثانية",
+          "خليه نص دقيقة",
+          "بدّو يكون أقصر"
+        ],
+        "arabizi": [
+          "2assro l 30 sanye",
+          "khalleh nos de2i2a"
+        ],
+        "other": [
+          "make it 30 seconds"
+        ]
+      },
+      "concept": "Target a duration.",
+      "candidate_ops": [
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": 30000
+          }
+        }
+      ],
+      "ambiguity": "Exact target is code-computed (MILP). Say what was removed.",
+      "examples": [
+        {
+          "input": "khalleh nos de2i2a",
+          "expected": "set_duration 30000"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v059-length",
+      "area": "length",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "أقصر شوي",
+          "نقّصلي عشر ثواني"
+        ],
+        "arabizi": [
+          "a2sar shwayy",
+          "na22esli 3ashr sawani"
+        ],
+        "other": [
+          "trim ten seconds"
+        ]
+      },
+      "concept": "Relative shorten.",
+      "candidate_ops": [
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": "<current - 10000>"
+          }
+        }
+      ],
+      "ambiguity": "'شوي' = about 10%.",
+      "examples": [
+        {
+          "input": "na22esli 3ashr sawani",
+          "expected": "target = current - 10 s"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v060-length",
+      "area": "length",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "بدّو دقيقة",
+          "طوّلو شوي"
+        ],
+        "arabizi": [
+          "baddo de2i2a",
+          "tawwlo shwayy"
+        ],
+        "other": [
+          "make it longer"
+        ]
+      },
+      "concept": "Longer than source is impossible without more footage.",
+      "candidate_ops": [
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": 60000
+          }
+        }
+      ],
+      "ambiguity": "May exceed source; report that.",
+      "examples": [
+        {
+          "input": "tawwlo",
+          "expected": "explain limit"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v061-length",
+      "area": "length",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خليه 15 ثانية للـ TikTok",
+          "reel 30 sec"
+        ],
+        "arabizi": [
+          "khalleh 15 sec lal tiktok"
+        ],
+        "other": [
+          "15 seconds for TikTok"
+        ]
+      },
+      "concept": "Platform length.",
+      "candidate_ops": [
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": 15000
+          }
+        }
+      ],
+      "ambiguity": "Platform names imply caps.",
+      "examples": [
+        {
+          "input": "khalleh 15 sec",
+          "expected": "15000"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v062-length",
+      "area": "length",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "اجعل المدة ٣٠ ثانية",
+          "اختصر الفيديو"
+        ],
+        "arabizi": [],
+        "other": [
+          "shorten to 30 seconds"
+        ]
+      },
+      "concept": "Duration with Arabic-Indic digits.",
+      "candidate_ops": [
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": 30000
+          }
+        }
+      ],
+      "ambiguity": "Parse ٣٠ as 30.",
+      "examples": [
+        {
+          "input": "اجعل المدة ٣٠ ثانية",
+          "expected": "30000"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v063-length",
+      "area": "length",
+      "dialect": [
+        "gulf",
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خله نص دقيقة",
+          "قصّره"
+        ],
+        "arabizi": [
+          "khalleh nos de2i2a"
+        ],
+        "other": [
+          "half a minute"
+        ]
+      },
+      "concept": "Target 30 s.",
+      "candidate_ops": [
+        {
+          "op": "set_duration",
+          "params": {
+            "target_ms": 30000
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "خله نص دقيقة",
+          "expected": "30000"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v064-tone",
+      "area": "tone",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلّيه مرح",
+          "بدّو جو حلو",
+          "شوي خفّة دم"
+        ],
+        "arabizi": [
+          "khalleh mar7",
+          "baddo jaw 7elo"
+        ],
+        "other": [
+          "more fun"
+        ]
+      },
+      "concept": "Playful tone.",
+      "candidate_ops": [
+        {
+          "op": "apply_recipe",
+          "params": {
+            "recipe": "R10-trend-format"
+          }
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "high"
+          }
+        }
+      ],
+      "ambiguity": "Tone is a bundle of ops; default plus note.",
+      "examples": [
+        {
+          "input": "khalleh mar7",
+          "expected": "high zoom + bold captions"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v065-tone",
+      "area": "tone",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلّيه جدّي",
+          "احترافي أكتر"
+        ],
+        "arabizi": [
+          "khalleh jiddi",
+          "e7tirafi aktar"
+        ],
+        "other": [
+          "more professional"
+        ]
+      },
+      "concept": "Serious tone.",
+      "candidate_ops": [
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "clean"
+          }
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "low"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "e7tirafi aktar",
+          "expected": "clean + low zoom"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v066-tone",
+      "area": "tone",
+      "dialect": [
+        "lb",
+        "code-switch"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خليه vibe",
+          "ajoute du peps",
+          "en plus punchy"
+        ],
+        "arabizi": [
+          "khalleh vibe",
+          "ajoute du peps",
+          "punchy"
+        ],
+        "other": [
+          "more punch",
+          "ajoute du peps"
+        ]
+      },
+      "concept": "Energetic and punchier.",
+      "candidate_ops": [
+        {
+          "op": "auto_edit",
+          "params": {}
+        },
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "high"
+          }
+        },
+        {
+          "op": "set_caption_style",
+          "params": {
+            "preset": "bold_box"
+          }
+        }
+      ],
+      "ambiguity": "Mixed-language command; keep response in the user's language.",
+      "examples": [
+        {
+          "input": "ajoute du peps",
+          "expected": "edit+zoom+bold"
+        },
+        {
+          "input": "khalleh punchy",
+          "expected": "same"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v067-tone",
+      "area": "tone",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خلّيه أهدى",
+          "جو هادي"
+        ],
+        "arabizi": [
+          "khalleh ahda",
+          "jaw hedi"
+        ],
+        "other": [
+          "calmer"
+        ]
+      },
+      "concept": "Calm mood.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "low"
+          }
+        }
+      ],
+      "ambiguity": "Calm music is a future op.",
+      "examples": [
+        {
+          "input": "khalleh ahda",
+          "expected": "low zoom"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v068-tone",
+      "area": "tone",
+      "dialect": [
+        "lb"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "بيع أكتر",
+          "خليه إعلان",
+          "خليه تجاري"
+        ],
+        "arabizi": [
+          "bee3 aktar",
+          "khalleh i3lan"
+        ],
+        "other": [
+          "make it an ad"
+        ]
+      },
+      "concept": "Promo format.",
+      "candidate_ops": [
+        {
+          "op": "apply_recipe",
+          "params": {
+            "recipe": "R06-offer-promo"
+          }
+        }
+      ],
+      "ambiguity": "Promo needs offer text.",
+      "examples": [
+        {
+          "input": "khalleh i3lan",
+          "expected": "R06"
+        }
+      ],
+      "founder_review": true
+    },
+    {
+      "id": "v069-tone",
+      "area": "tone",
+      "dialect": [
+        "msa"
+      ],
+      "register": "formal",
+      "surface_forms": {
+        "arabic": [
+          "اجعله أكثر حماساً",
+          "اجعله رسمياً"
+        ],
+        "arabizi": [],
+        "other": [
+          "more energetic"
+        ]
+      },
+      "concept": "Energy/formality.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "high"
+          }
+        }
+      ],
+      "ambiguity": "Opposite pole needs context.",
+      "examples": [
+        {
+          "input": "اجعله أكثر حماساً",
+          "expected": "energetic"
+        }
+      ],
+      "founder_review": false
+    },
+    {
+      "id": "v070-tone",
+      "area": "tone",
+      "dialect": [
+        "gulf",
+        "eg"
+      ],
+      "register": "casual",
+      "surface_forms": {
+        "arabic": [
+          "خليه حماسي",
+          "عاوزه أحلى"
+        ],
+        "arabizi": [
+          "3ayez a7la"
+        ],
+        "other": [
+          "more exciting"
+        ]
+      },
+      "concept": "Energy.",
+      "candidate_ops": [
+        {
+          "op": "auto_zoom",
+          "params": {
+            "intensity": "high"
+          }
+        }
+      ],
+      "ambiguity": "Same.",
+      "examples": [
+        {
+          "input": "خليه حماسي",
+          "expected": "high"
+        }
+      ],
+      "founder_review": false
+    }
+  ]
+}
