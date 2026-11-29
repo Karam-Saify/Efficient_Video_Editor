@@ -69,6 +69,8 @@ Otherwise: "no win" (inconclusive or loss). A loss is reported with the same wei
 - `eval/<pilot_id>/assign.csv`, `sheets/<rater>.csv` (`job, version_code, Q1..Q10, evidence_ts, choice, reason, arabic_sev1`), `key.csv` (sealed), `report.md` with n, ties, p-value, kappa, with/without Founder.
 - Rater sheets contain no personal data beyond a rater id.
 
+Measurement rules: per-dialect results with n, one error-source tag (ASR|LANGUAGE|RECIPE|RENDER|UX) per failure, readiness judged on the rendered video only; see `company/state/METRICS.md` "Measurement rules".
+
 ## 11. Open items
 - Founder to decide: A vs. B pairing for the first pilot (system vs. manual edit or recipe vs. recipe).
 - Rater pool: who are the 2 native Arabic raters? Not available in the repo.

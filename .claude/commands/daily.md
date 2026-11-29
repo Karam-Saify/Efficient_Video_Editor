@@ -9,4 +9,5 @@ Write or update `company/reports/<YYYY-MM-DD>/README.md` with a section "Daily (
 4. **Consent status per partner:** evaluation / product development / training (default OFF).
 5. **Done today, blockers, Founder asks** (numbered).
 6. Every number in the report must agree with TRACKER.md. If they disagree, fix the tracker first.
-7. Commit with `docs(report): daily <date>`, trailer `Role: operator`, then push.
+7. **Sundays only, failure-to-fix loop:** count open and closed failure rows in `company/state/TRACKER.md` by title tag ([ASR] [LANGUAGE] [RECIPE] [RENDER] [UX]) and add one line to the report (METRICS.md "Measurement rules").
+8. Commit with `docs(report): daily <date>`, trailer `Role: operator`, then push.
