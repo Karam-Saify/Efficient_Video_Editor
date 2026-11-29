@@ -8,3 +8,9 @@
 - **Gaps / deviations:** no install token (contract §8) yet, so do NOT make the port public. Ingest progress only jumps 5 % → 80 %. Recipe titles are English in the AR UI. Uploads go to `studio_data/` (git-ignored; a dev clip is matched by sha256 and points at `quarantine/dev/`). The 60 s source limit (contract) rejects longer raw footage. Auto zoom and auto edit are app ops in `app/tools.py`, not the H-0040 versions.
 - **Open questions:** (1) Founder: ASR model for the Studio. Fresh large-v3-turbo takes 142 s for 36 s; `STUDIO_ASR_MODEL=small` exists but has not been measured. (2) Assurance: review commits 71628fb..HEAD on proto/studio.
 - **Next:** Assurance review; install token + ASR progress; AR recipe copy (Creative).
+
+## Review fixes (2026-11-29, 7848d67..05377f7)
+- Fix 1 (S2): `recipe` is an enum of `recipes/` ids (`app/tools.py` `recipe_ids`); paths such as `schemas/timeline.schema.json`, `../x.json` and `/etc/x.json` give E_OP_PARAM. Fix 2: invalid JSON bodies give 400 E_PARAM, and broken recipe files give E_RECIPE_INVALID or are skipped by remix.
+- Fix 3: the `BodyLimit` ASGI middleware returns 413 E_LIMIT on Content-Length or mid-stream. ffprobe runs before ASR: a clip over 60 s gives 400 E_LIMIT and an unreadable one gives E_MEDIA. Fix 4: ui_language must be en or ar, and an empty upload gives 400. Fix 5: `src/render.run_with_progress` sends stderr to a temp file (a 1 MB stderr test passes).
+- Also: AR notes wrap Latin tokens in U+2068/U+2069 (node test). An empty ui_language form field falls back to the default "en".
+- Evidence: `.venv/bin/python -m pytest -q tests` gives 491 passed, 8 skipped. `ruff check .` is clean. Repro: `.venv/bin/python -m pytest -q tests/test_app.py`.

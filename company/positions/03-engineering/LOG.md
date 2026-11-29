@@ -96,3 +96,9 @@
 - Evidence: company/handoffs/H-0047-return.md; 476 passed + 8 skipped; ruff clean; E2E on dev clip: previews 8.0-8.9 s for 34-37 s, export 51 s 1080x1920; screenshots out/h0047_phone_{en,ar}.png
 - Learned: a zoom as split+crop+overlay over the whole stream costs one full-frame scale per zoom per frame (44 s preview); trimming the zoom branch to its window (trim keeps source timestamps, no setpts) and running the graph at preview size gives 8.4 s with identical frames.
 - Next: Assurance review; install token; ingest progress; measure a smaller ASR model for fresh uploads (142 s for 36 s on CPU).
+
+### 2026-11-29 · H-0047 review fixes · T2 · DONE
+- Did: the 5 fixes from H-0047-review.md (recipe id enum, coded JSON errors, streaming 413 + ffprobe before ASR, ui_language/empty upload, render stderr drained) plus the AR bidi isolate. Each has a test.
+- Evidence: commits 7848d67..05377f7 on proto/studio; pytest 491 passed, 8 skipped; ruff clean.
+- Learned: FastAPI treats an empty form field as missing, so it gets the default. An upload limit needs ASGI middleware because Starlette spools the multipart body before the handler runs.
+- Next: Assurance re-check of fix 1, then merge.
