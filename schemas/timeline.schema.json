@@ -36,8 +36,25 @@
           "path": { "type": "string", "minLength": 1, "description": "Relative to the working directory (the repo root, as the renderer runs). The validator rejects absolute paths, paths that resolve outside the repo, and protected roots (E_SOURCE_PATH)." },
           "duration_ms": { "type": "integer", "minimum": 1 },
           "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-          "has_audio": { "type": "boolean", "default": true, "description": "False when the file has no audio stream (e.g. no-speech product or sports clips); the renderer then uses silence for this source's clips. To be filled by ingest from ffprobe (not yet implemented; set by hand until then), never by the LLM (ADR-0004). Optional; absent means true." }
-        }
+          "has_audio": { "type": "boolean", "default": true, "description": "False when the file has no audio stream (e.g. no-speech product or sports clips); the renderer then uses silence for this source's clips. To be filled by ingest from ffprobe (not yet implemented; set by hand until then), never by the LLM (ADR-0004). Optional; absent means true." },
+          "kind": { "enum": ["video", "image"], "default": "video", "description": "S-19: 'image' = a still (.png/.jpg/.jpeg/.webp) looped into a clip by src/render/stills.py; duration_ms is then the longest hold available and clip in_ms/out_ms run on that virtual time. An image has no audio (has_audio must be false or absent). Optional; absent means 'video'. Set by code, never by the LLM." },
+          "still": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "S-19: how an image source becomes a clip. Only allowed when kind is 'image'.",
+            "properties": {
+              "fit": { "enum": ["fill", "fit"], "default": "fill", "description": "fill: scale to cover the canvas, centre crop; fit: scale to fit inside, pad black." },
+              "ken_burns": { "type": "boolean", "default": false, "description": "true: slow centre zoom-in over each clip (src/render/stills.py KEN_BURNS_END_ZOOM). Off by default." }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": { "required": ["kind"], "properties": { "kind": { "const": "image" } } },
+            "then": { "properties": { "has_audio": { "const": false } } },
+            "else": { "not": { "required": ["still"] } }
+          }
+        ]
       }
     },
     "tracks": {
