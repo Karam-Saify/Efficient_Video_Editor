@@ -1,0 +1,91 @@
+[
+  {
+    "data": {
+      "video_id": "v1",
+      "item_kind": "segment",
+      "item_id": 0
+    },
+    "annotations": [
+      {
+        "id": 1,
+        "was_cancelled": false,
+        "result": [
+          {
+            "from_name": "text",
+            "type": "textarea",
+            "value": {
+              "text": [
+                "مرحبا بكم جميعا"
+              ]
+            }
+          },
+          {
+            "from_name": "language",
+            "type": "choices",
+            "value": {
+              "choices": [
+                "ar"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "data": {
+      "video_id": "v1",
+      "item_kind": "segment",
+      "item_id": 1
+    },
+    "annotations": [
+      {
+        "id": 1,
+        "was_cancelled": true,
+        "result": [
+          {
+            "from_name": "text",
+            "type": "textarea",
+            "value": {
+              "text": [
+                "hello world"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "data": {
+      "video_id": "v1",
+      "item_kind": "scene",
+      "item_id": 0
+    },
+    "annotations": [
+      {
+        "id": 1,
+        "was_cancelled": false,
+        "result": [
+          {
+            "from_name": "role",
+            "type": "choices",
+            "value": {
+              "choices": [
+                "hook"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "data": {
+      "video_id": "v1",
+      "item_kind": "scene",
+      "item_id": 1
+    },
+    "annotations": []
+  }
+]

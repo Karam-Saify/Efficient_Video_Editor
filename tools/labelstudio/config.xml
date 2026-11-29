@@ -1,0 +1,32 @@
+<!-- Label Studio labeling config for annotation.schema.json v0.1 (ADR-0025).
+     One task = one transcript segment OR one scene (data.item_kind). Machine values arrive as
+     predictions (pre-annotations); a submitted annotation marks the field human_verified. -->
+<View>
+  <Header value="$video_id  |  $item_kind #$item_id  |  $start_ms-$end_ms ms"/>
+  <Text name="machine_text" value="$text" granularity="paragraph"/>
+
+  <Header value="Transcript segment: corrected text (Arabic, keep RTL)"/>
+  <TextArea name="text" toName="machine_text" rows="3" editable="true" maxSubmissions="1"
+            placeholder="Correct the transcript text"/>
+
+  <Header value="Transcript segment: spoken language (ISO 639 code)"/>
+  <Choices name="language" toName="machine_text" choice="single" showInline="true">
+    <Choice value="ar"/>
+    <Choice value="en"/>
+    <Choice value="fr"/>
+  </Choices>
+
+  <Header value="Scene: role"/>
+  <Choices name="role" toName="machine_text" choice="single" showInline="true">
+    <Choice value="hook"/>
+    <Choice value="product_intro"/>
+    <Choice value="demo"/>
+    <Choice value="proof"/>
+    <Choice value="cta"/>
+    <Choice value="other"/>
+  </Choices>
+
+  <Header value="Scene: description"/>
+  <TextArea name="description" toName="machine_text" rows="2" editable="true" maxSubmissions="1"
+            placeholder="Describe what is shown"/>
+</View>
