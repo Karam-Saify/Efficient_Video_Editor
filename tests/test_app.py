@@ -228,3 +228,23 @@ def test_apply_recipe_rejects_a_path_even_without_check_params() -> None:
     with pytest.raises(OpError) as e:
         apply_recipe({"sources": [{}]}, None, "schemas/timeline.schema.json")  # type: ignore[arg-type]
     assert e.value.code == "E_OP_PARAM"
+
+
+def test_invalid_json_body_and_broken_recipe_files_give_coded_errors(client: TestClient, tmp_path: Path,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import tools
+    for body in (b"{not json", b"\xff\xfe", b"[1, 2]"):
+        r = client.post("/api/projects/0123456789ab-en/ops", content=body, headers={"content-type": "application/json"})
+        assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM", body
+    (tmp_path / "a.json").write_text("{broken", encoding="utf-8")
+    (tmp_path / "b.json").write_text('{"id": "B"}', encoding="utf-8")
+    monkeypatch.setattr(tools, "RECIPES_DIR", tmp_path)
+    assert tools.recipe_ids() == ["B"]
+
+    def broken(ref: Any) -> Any:
+        raise json.JSONDecodeError("Expecting value", "{broken", 1)
+
+    monkeypatch.setattr(tools, "load_recipe", broken)
+    with pytest.raises(OpError) as e:
+        tools.apply_recipe({"sources": [{}]}, None, "B")  # type: ignore[arg-type]
+    assert e.value.code == "E_RECIPE_INVALID"

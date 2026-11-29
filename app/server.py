@@ -269,7 +269,7 @@ class Studio:
             try:
                 r = load_recipe(f)
                 res = compile_recipe(r, {}, words, src, allow_dev=m["dev_only"], base_dir=ROOT)
-            except RecipeError:
+            except (RecipeError, OSError, ValueError):  # a broken recipe file is skipped, never a 500
                 continue
             gap = abs(res["fill"]["length_s"] * 1000 - m["source"]["duration_ms"])
             rows.append(((len(res["unrendered"]), gap, r["id"]),
@@ -347,7 +347,10 @@ def create_app() -> FastAPI:
 
     @api.post("/api/projects/{pid}/ops")
     async def post_op(pid: str, request: Request) -> dict[str, Any]:
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:  # includes JSONDecodeError and bad UTF-8
+            raise ApiError(400, "E_PARAM", "body must be JSON {op, params}") from None
         if not isinstance(body, dict) or not isinstance(body.get("op"), str):
             raise ApiError(400, "E_PARAM", "body must be {op, params}")
         return st.apply(pid, body["op"], body.get("params") or {})
