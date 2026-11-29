@@ -287,3 +287,28 @@ def test_ui_language_is_allowlisted_and_empty_upload_rejected(client: TestClient
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM"
     assert "empty" in r.json()["error"]["detail"]
     assert not list((server.data_root() / "incoming").glob("*.part"))
+
+
+def test_render_progress_drains_a_large_stderr_without_deadlock() -> None:
+    import sys
+    import threading
+
+    from src.render import run_with_progress
+    chatty = ("import sys; sys.stderr.write('x' * (1 << 20)); sys.stderr.flush(); "
+              "print('out_time_us=500000'); print('out_time_us=1000000'); sys.exit(int(sys.argv[1]))")
+    seen: list[float] = []
+    res: dict[str, Any] = {}
+
+    def go() -> None:
+        run_with_progress([sys.executable, "-c", chatty, "0"], 1.0, seen.append)
+        try:
+            run_with_progress([sys.executable, "-c", chatty, "3"], 1.0, seen.append)
+        except subprocess.CalledProcessError as e:
+            res["err"] = e
+
+    t = threading.Thread(target=go, daemon=True)
+    t.start()
+    t.join(60)
+    assert not t.is_alive(), "render progress deadlocked on a full stderr pipe"
+    assert seen[:3] == [0.5, 1.0, 1.0]
+    assert res["err"].returncode == 3 and len(res["err"].stderr) == 1 << 20

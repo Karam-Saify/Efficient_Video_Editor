@@ -14,6 +14,7 @@ H-0025:
 from __future__ import annotations
 
 import subprocess
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -144,17 +145,24 @@ def render(tl: dict[str, Any], out: Path, preset: str = "veryfast", crf: int = 2
         subprocess.run(cmd, check=True)
         return out
     total_s = max(sum(c["out"] - c["in"] for c in model["clips"]), 1e-6)
-    cmd = [*cmd[:-1], "-progress", "pipe:1", "-nostats", cmd[-1]]
-    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            if line.startswith("out_time_us="):
-                try:
-                    progress(min(1.0, int(line.split("=", 1)[1]) / 1e6 / total_s))
-                except ValueError:
-                    pass
-        err = proc.stderr.read() if proc.stderr else ""
+    run_with_progress([*cmd[:-1], "-progress", "pipe:1", "-nostats", cmd[-1]], total_s, progress)
+    return out
+
+
+def run_with_progress(cmd: list[str], total_s: float, progress: Callable[[float], None]) -> None:
+    """Run ffmpeg with `-progress pipe:1`: stdout feeds `progress`, stderr goes to a temp file (never an unread
+    pipe, so a chatty ffmpeg cannot fill the pipe buffer and deadlock). Non-zero exit -> CalledProcessError."""
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as errf:
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errf, text=True) as proc:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if line.startswith("out_time_us="):
+                    try:
+                        progress(min(1.0, int(line.split("=", 1)[1]) / 1e6 / total_s))
+                    except ValueError:
+                        pass
+        errf.seek(0)
+        err = errf.read()
     if proc.returncode != 0:
         raise subprocess.CalledProcessError(proc.returncode, cmd, stderr=err)
     progress(1.0)
-    return out
