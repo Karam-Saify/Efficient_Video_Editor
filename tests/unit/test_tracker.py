@@ -47,3 +47,38 @@ def test_stale_stats_fail(tmp_path):
     p = _write(tmp_path, "| T-1 | x | eng | Todo | — | d |\n")
     p.write_text(p.read_text() + "| T-2 | y | eng | Todo | — | d |\n", encoding="utf-8")
     assert tracker.main(["--check", "--file", str(p)]) == 1
+
+
+HDR_ROI = "| ID | Item | Owner | Status | Evidence | Updated | ROI |\n|---|---|---|---|---|---|---|\n"
+
+
+def _write_roi(tmp_path, rows):
+    p = tmp_path / "T.md"
+    p.write_text("<!-- stats:start -->\n<!-- stats:end -->\n\n" + HDR_ROI + rows, encoding="utf-8")
+    tracker.main(["--file", str(p)])
+    return p
+
+
+def test_roi_column_is_parsed(tmp_path):
+    p = _write_roi(tmp_path, "| T-1 | x | eng | Todo | — | d | high |\n| T-2 | y | eng | Todo | — | d |  |\n")
+    rows, errs = tracker.parse_rows(p.read_text())
+    assert errs == [] and [r["ROI"] for r in rows] == ["high", ""]
+
+
+def test_roi_column_missing_is_tolerated(tmp_path):
+    p = _write(tmp_path, "| T-1 | x | eng | Todo | — | d |\n")
+    rows, _ = tracker.parse_rows(p.read_text())
+    assert rows[0]["ROI"] == ""
+    assert tracker.main(["--check", "--file", str(p)]) == 0
+
+
+def test_roi_present_passes_check_and_stats_unchanged(tmp_path):
+    a = _write_roi(tmp_path, "| T-1 | x | eng | Todo | — | d | 3 |\n")
+    assert tracker.main(["--check", "--file", str(a)]) == 0
+    rows = tracker.parse_rows(a.read_text())[0]
+    assert tracker.stats_block(rows).splitlines()[1].startswith("**1 items")
+
+
+def test_roi_does_not_excuse_other_errors(tmp_path):
+    p = _write_roi(tmp_path, "| T-1 | x | eng | Done | — | d | high |\n")
+    assert tracker.main(["--check", "--file", str(p)]) == 1
