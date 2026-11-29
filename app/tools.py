@@ -7,12 +7,13 @@ is the one-line "what changed" note (the UI turns the key into EN or AR text).
 from __future__ import annotations
 
 import copy
+import json
 from typing import Any
 
 from src.edit import ops as edit_ops
 from src.edit.ops import MIN_GAP_CUT_MS, PAD_MS, EditContext, OpError, present_words, total_ms, word_pieces
 from src.presets import CAPTION_PRESETS
-from src.recipes import FILLERS, RecipeError, _norm, compile_recipe, load_recipe
+from src.recipes import FILLERS, RECIPES_DIR, RecipeError, _norm, compile_recipe, load_recipe
 
 Timeline = dict[str, Any]
 MAX_SHORT_MS = 60_000  # a Short is at most 60 s
@@ -85,8 +86,23 @@ def auto_zoom(tl: Timeline, ctx: EditContext, intensity: str = "medium") -> Time
     return out
 
 
+def recipe_ids() -> list[str]:
+    """The ids of the readable recipes in recipes/ (the only values `apply_recipe` accepts; never a path)."""
+    ids = set()
+    for f in sorted(RECIPES_DIR.glob("*.json")):
+        try:
+            rid = json.loads(f.read_text(encoding="utf-8")).get("id")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(rid, str) and not rid.endswith(".json"):
+            ids.add(rid)
+    return sorted(ids)
+
+
 def apply_recipe(tl: Timeline, ctx: EditContext, recipe: str) -> Timeline:
     """Rebuild the edit from the source with one recipe (src.recipes); the current edit is replaced."""
+    if recipe not in recipe_ids():
+        raise OpError("E_OP_PARAM", "recipe must be a recipe id from recipes/")
     src = tl["sources"][0]
     try:
         r = load_recipe(recipe)
@@ -95,6 +111,8 @@ def apply_recipe(tl: Timeline, ctx: EditContext, recipe: str) -> Timeline:
                              allow_dev=ctx.allow_dev, base_dir=ctx.base_dir)
     except RecipeError as e:
         raise OpError(e.code, str(e)) from None
+    except (OSError, ValueError) as e:  # a recipe file that is not valid JSON
+        raise OpError("E_RECIPE_INVALID", f"a recipe file could not be read: {type(e).__name__}") from None
     return res["timeline"]
 
 
@@ -114,7 +132,7 @@ STUDIO_OPS: dict[str, dict[str, Any]] = {
                   "params": {"intensity": {"type": "enum", "enum": list(ZOOM), "default": "medium"}},
                   "explain": lambda p, a, b: {"key": "note.auto_zoom", "vars": {
                       "count": _zooms(b), "intensity": p.get("intensity", "medium")}}},
-    "apply_recipe": {"fn": apply_recipe, "tool": "remix", "params": {"recipe": {"type": "string"}},
+    "apply_recipe": {"fn": apply_recipe, "tool": "remix", "params": {"recipe": {"type": "enum", "enum": recipe_ids}},
                      "explain": lambda p, a, b: {"key": "note.apply_recipe", "vars": {
                          "recipe": p["recipe"], "seconds": _s(total_ms(b))}}},
 }
@@ -133,8 +151,9 @@ def check_params(name: str, params: dict[str, Any]) -> dict[str, Any]:
         v = params.get(k, s.get("default"))
         if v is None:
             raise OpError("E_OP_PARAM", f"{name} needs {k}")
-        if s["type"] == "enum" and v not in s["enum"]:
-            raise OpError("E_OP_PARAM", f"{k} must be one of {', '.join(s['enum'])}")
+        allowed = s["enum"]() if callable(s.get("enum")) else s.get("enum", [])
+        if s["type"] == "enum" and (not isinstance(v, str) or v not in allowed):
+            raise OpError("E_OP_PARAM", f"{k} must be one of {', '.join(allowed)}")
         if s["type"] == "string" and not isinstance(v, str):
             raise OpError("E_OP_PARAM", f"{k} must be a string")
         out[k] = v

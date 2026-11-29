@@ -208,3 +208,23 @@ def test_preview_graph_runs_at_output_size_and_zoom_crop_is_windowed(tmp_path: P
     assert "1080:1920" in full
     write_ass(model, tmp_path / "o.ass")
     assert "PlayResY: 1920" in (tmp_path / "o.ass").read_text(encoding="utf-8")
+
+
+# ---- H-0047 review fixes -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("bad", ["schemas/timeline.schema.json", "../x.json", "/etc/x.json",
+                                 "../schemas/timeline.schema.json", "recipes/R01-one-tip.json", "", 3, None])
+def test_recipe_param_is_an_id_enum_never_a_path(bad: Any) -> None:
+    from app.tools import recipe_ids
+    assert "R01" in recipe_ids() and "photos_to_video" in recipe_ids()
+    with pytest.raises(OpError) as e:
+        check_params("apply_recipe", {"recipe": bad})
+    assert e.value.code == "E_OP_PARAM"
+    ok = recipe_ids()[0]
+    assert check_params("apply_recipe", {"recipe": ok}) == {"recipe": ok}
+
+
+def test_apply_recipe_rejects_a_path_even_without_check_params() -> None:
+    from app.tools import apply_recipe
+    with pytest.raises(OpError) as e:
+        apply_recipe({"sources": [{}]}, None, "schemas/timeline.schema.json")  # type: ignore[arg-type]
+    assert e.value.code == "E_OP_PARAM"
