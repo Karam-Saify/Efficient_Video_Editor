@@ -1,4 +1,5 @@
 ---
+name: daily
 description: Daily pilot report (cost, plan usage, Founding Creator Data Program progress)
 ---
 Write or update `company/reports/<YYYY-MM-DD>/README.md` with a section "Daily (pilot)". Keep it ≤ 40 lines. Facts only; mark estimates.
