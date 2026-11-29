@@ -24,7 +24,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import auth
+from app import auth, consent
 from app.jobs import Jobs
 from app.tools import STUDIO_OPS, check_params
 from src.captions import captions_from_words, words_from_transcript
@@ -177,7 +177,8 @@ class Studio:
         return read_json(p) if p.is_file() else {"key": "note.generic", "vars": {}}
 
     # ---- create --------------------------------------------------------------------------------------------------
-    def create(self, upload: Path, filename: str, spoken: str, ui: str) -> tuple[str, str]:
+    def create(self, upload: Path, filename: str, spoken: str, ui: str,
+               consent_rec: dict[str, Any] | None = None) -> tuple[str, str]:
         try:  # ffprobe before anything else: a long or unreadable upload never reaches ASR
             dur_s = float(probe(upload)["duration"])
         except FileNotFoundError:  # ffprobe itself is not installed (H-0047 review residual)
@@ -194,6 +195,8 @@ class Studio:
         d = data_root() / "projects" / pid
         (d / "upload").mkdir(parents=True, exist_ok=True)
         dev = _dev_match(upload, digest)
+        if consent_rec is not None:
+            consent.log(data_root(), pid, consent_rec)
         suffix = Path(filename).suffix.lower()
         ext = suffix if re.fullmatch(r"\.[a-z0-9]{1,5}", suffix) else ".mp4"
         if dev is None:
@@ -229,7 +232,8 @@ class Studio:
                     "id": pid, "filename": Path(filename).name, "video_id": video_id(src), "dev_only": dev is not None,
                     "language": {"ui": ui, "spoken": spoken, "detected": tr["language"]},
                     "source": {"path": rel, "duration_ms": dur, "width": meta.get("width"),
-                               "height": meta.get("height"), "has_audio": bool(meta["has_audio"])}})
+                               "height": meta.get("height"), "has_audio": bool(meta["has_audio"])},
+                    **({"consent": consent_rec} if consent_rec is not None else {})})
                 h = History(d / "versions")
                 h.clear()
                 shutil.rmtree(d / "notes", ignore_errors=True)
@@ -411,11 +415,14 @@ def create_app(limits: dict[str, tuple[int, int]] | None = None) -> FastAPI:
 
     @api.post(UPLOAD_PATH)
     async def create(file: UploadFile = File(...), spoken_language: str = Form("auto"),  # noqa: B008
-                     ui_language: str = Form("en")) -> dict[str, Any]:
+                     ui_language: str = Form("en"), consent_given: str = Form("", alias="consent")
+                     ) -> dict[str, Any]:
         if spoken_language not in LANGS:
             raise ApiError(400, "E_PARAM", f"spoken_language must be one of {', '.join(LANGS)}")
         if ui_language not in UI_LANGS:
             raise ApiError(400, "E_PARAM", f"ui_language must be one of {', '.join(UI_LANGS)}")
+        if not consent.accepted(consent_given):  # H-0050: nothing is stored without the uploader's consent
+            raise ApiError(400, "E_CONSENT", "tick 'I own or have permission to use this footage' (consent=true)")
         tmp_dir = data_root() / "incoming"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         tmp = tmp_dir / f"{time.monotonic_ns()}.part"
@@ -431,7 +438,8 @@ def create_app(limits: dict[str, tuple[int, int]] | None = None) -> FastAPI:
         if size == 0:
             tmp.unlink()
             raise ApiError(400, "E_PARAM", "the upload is empty")
-        pid, jid = st.create(tmp, file.filename or "upload.mp4", spoken_language, ui_language)
+        name = file.filename or "upload.mp4"
+        pid, jid = st.create(tmp, name, spoken_language, ui_language, consent.record(ui_language, name))
         return {"project_id": pid, "job_id": jid}
 
     @api.get("/api/projects/{pid}")

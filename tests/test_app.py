@@ -26,6 +26,7 @@ from src.edit.ops import EditContext, OpError, total_ms  # noqa: E402
 
 DUR_S = 20.0
 TEST_TOKEN = "test-token-h0050"
+OK = {"consent": "true"}  # H-0050: every upload carries the consent flag
 
 
 def _transcript() -> dict[str, Any]:
@@ -142,7 +143,7 @@ def test_full_flow_upload_ops_undo_redo_export(client: TestClient, clip: Path) -
     assert client.get("/").status_code == 200
     with clip.open("rb") as f:
         r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")},
-                        data={"spoken_language": "en", "ui_language": "ar"})
+                        data={"spoken_language": "en", "ui_language": "ar", "consent": "true"})
     assert r.status_code == 200, r.text
     pid, jid = r.json()["project_id"], r.json()["job_id"]
     proj = _wait(client, jid)["result"]
@@ -275,9 +276,9 @@ def test_a_61_s_clip_is_rejected_by_ffprobe_before_ingest(client: TestClient, tm
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:size=32x32:rate=1:d=61",
                     "-c:v", "libx264", "-preset", "ultrafast", str(p)], check=True)
     monkeypatch.setattr(server, "run_ingest", lambda *a: pytest.fail("ingest must not run"))
-    r = client.post("/api/projects", files={"file": ("long.mp4", p.read_bytes(), "video/mp4")})
+    r = client.post("/api/projects", files={"file": ("long.mp4", p.read_bytes(), "video/mp4")}, data=OK)
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_LIMIT", r.text
-    r = client.post("/api/projects", files={"file": ("x.mp4", b"not a video", "video/mp4")})
+    r = client.post("/api/projects", files={"file": ("x.mp4", b"not a video", "video/mp4")}, data=OK)
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_MEDIA", r.text
     assert not list((server.data_root() / "incoming").glob("*.part"))
 
@@ -287,7 +288,7 @@ def test_ui_language_is_allowlisted_and_empty_upload_rejected(client: TestClient
         r = client.post("/api/projects", files={"file": ("a.mp4", clip.read_bytes(), "video/mp4")},
                         data={"ui_language": ui})
         assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM", ui
-    r = client.post("/api/projects", files={"file": ("a.mp4", b"", "video/mp4")})
+    r = client.post("/api/projects", files={"file": ("a.mp4", b"", "video/mp4")}, data=OK)
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM"
     assert "empty" in r.json()["error"]["detail"]
     assert not list((server.data_root() / "incoming").glob("*.part"))
@@ -333,7 +334,7 @@ def test_ar_notes_wrap_latin_tokens_in_bidi_isolates() -> None:
 def _upload(client: TestClient, clip: Path) -> str:
     with clip.open("rb") as f:
         r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")},
-                        data={"spoken_language": "en", "ui_language": "en"})
+                        data={"spoken_language": "en", "ui_language": "en", "consent": "true"})
     assert r.status_code == 200, r.text
     _wait(client, r.json()["job_id"])
     return r.json()["project_id"]
@@ -401,7 +402,7 @@ def test_upload_without_ffprobe_is_a_coded_error(client: TestClient, clip: Path,
 
     monkeypatch.setattr(server, "probe", missing)
     with clip.open("rb") as f:
-        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")})
+        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")}, data=OK)
     assert r.status_code == 503 and r.json()["error"]["code"] == "E_TOOL_MISSING"
 
 
