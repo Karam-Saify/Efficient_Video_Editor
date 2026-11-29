@@ -7,8 +7,8 @@
      BUILD_CHECKLIST.md is replaced by this file (it never existed in this repo; nothing to archive). -->
 
 <!-- stats:start -->
-**53 items · 12 done (23 %)** · Todo 29 · Doing 7 · Blocked 5 · Done 12 · Dropped 0  
-Open by owner: assurance-lead 3, creative-lead 2, engineering-lead 15, founder 13, operator 3, product-lead 2, research-lead 3
+**53 items · 13 done (25 %)** · Todo 29 · Doing 6 · Blocked 5 · Done 13 · Dropped 0  
+Open by owner: assurance-lead 3, creative-lead 2, engineering-lead 14, founder 13, operator 3, product-lead 2, research-lead 3
 <!-- stats:end -->
 
 ## Engine and product
