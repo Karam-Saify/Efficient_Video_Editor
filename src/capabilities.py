@@ -85,6 +85,12 @@ FIELDS: tuple[Field, ...] = (
     Field("look.denoise", "render", "y", "y", "light hqdn3d before eq"),
     Field("look.measured.mean_luma", "meta", "y", "n", "source mean luma the values came from"),
     Field("look.measured.contrast", "meta", "y", "n", "source luma standard deviation the values came from"),
+    Field("tracks.captions[].words[].text", "render", "y", "y", "one word of the karaoke timing (E_CAPTION_WORDS); "
+          "joined by spaces = the caption text; ignored by the other animations"),
+    Field("tracks.captions[].words[].start_ms", "render", "y", "y", "output time the word's highlight starts"),
+    Field("tracks.captions[].words[].end_ms", "render", "y", "y", "output time the word ends (inside the caption)"),
+    Field("caption_animation.type", "render", "y", "y", "none / pop / karaoke / fade / slide_up: ASS override tags "
+          "per event (src/render/animate.py), same libass path for preview and export"),
     Field("caption_layout.position", "render", "y", "y", "top / middle / bottom: overrides every preset's ASS "
           "alignment and margin"),
     Field("caption_layout.auto", "meta", "y", "n", "true: picked by code from burned-in text density"),
