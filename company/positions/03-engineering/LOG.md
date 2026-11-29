@@ -90,3 +90,9 @@
 - Evidence: company/handoffs/H-0035-return.md; 463 passed + 8 skipped; ruff clean; 2 dev clips validate with machine + human_verified labels; headless check: 0 external requests, a real Export download imported back.
 - Learned: jsonschema accepts 3000.0 as an integer (needs an explicit float guard); a blob: download is the only way to export from a file:// page without a network; the two "0 wpm" dev clips are music-only by VAD, so the right flag is LOW_VAD_SPEECH, not ASR_SUSPICIOUS.
 - Next: Assurance review; rerun on a dev clip with speech; t_start_ms ruling.
+
+### 2026-11-29 · H-0047 · T2 · DONE
+- Did: Studio Step 1 skeleton: `app/` (FastAPI server, 1-thread jobs, core ops auto_edit/auto_zoom/caption/remix), one-page mobile UI with EN/AR + RTL, `History.redo`, render `size`/`progress`, `make studio`, tests/test_app.py
+- Evidence: company/handoffs/H-0047-return.md; 476 passed + 8 skipped; ruff clean; E2E on dev clip: previews 8.0-8.9 s for 34-37 s, export 51 s 1080x1920; screenshots out/h0047_phone_{en,ar}.png
+- Learned: a zoom as split+crop+overlay over the whole stream costs one full-frame scale per zoom per frame (44 s preview); trimming the zoom branch to its window (trim keeps source timestamps, no setpts) and running the graph at preview size gives 8.4 s with identical frames.
+- Next: Assurance review; install token; ingest progress; measure a smaller ASR model for fresh uploads (142 s for 36 s on CPU).
