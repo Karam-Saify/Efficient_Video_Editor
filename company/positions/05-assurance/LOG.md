@@ -69,3 +69,9 @@
 - Evidence: company/handoffs/H-0034-return.md; company/positions/05-assurance/DATA_RIGHTS.md RR-026..RR-037
 - Learned: a dataset card's licence is a claim, not proof. SHAMS says its LangMedia rows are BY-SA "following LangMedia's license", but LangMedia's own page says BY-NC-SA. Always read the upstream licence one hop back. ADR-0023's "ASC non-commercial" was also wrong (it is BY 4.0): ADR premises need I-1 evidence too.
 - Next: SHAMS stays blocked until written permission or a lawyer opinion; update DATA_POLICY item 4 once ADR-0024 is signed; re-read the filled placeholders (form tool, contact) before anything is sent; confirm the Claude training setting before the first partner ingest.
+
+### 2026-11-29 · H-0047-review · T2 (Studio Step 1) · DONE
+- Did: Ran the suite (476 passed, 8 skipped; ruff clean) and checked that `make studio` serves on :8000. Reproduced the full flow on dev clip Download (5) with real ingest: undo x2 then redo, and the export ffprobes as 1080x1920 30/1 34.33 s. Made 15 adversarial HTTP attempts. Verdict PASS-WITH-FIXES (S2:1 recipe param is a filesystem path, which gives a file oracle and a key leak; S3:4).
+- Evidence: company/handoffs/H-0047-review.md
+- Learned: a free-string param that reaches a loader with a "path or id" branch is a path-traversal surface. Check every string param for this. Procedural slip: I saw the builder's confidence line before writing the verdict.
+- Next: verify fix 1 (recipe enum plus a test) before merge.
