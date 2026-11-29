@@ -63,8 +63,8 @@ Open by owner: assurance-lead 3, creative-lead 2, engineering-lead 15, founder 1
 | T-050 | Studio build record + shared contract + briefs H-0037..H-0044 | operator | Done | `company/decisions/ADR-0027-studio-prototype-build.md`, `company/handoffs/STUDIO-contract.md`, `company/handoffs/STUDIO-founder-spec.md` | 2026-11-28 |
 | T-051 | UX spec + EN/AR copy + icon list + two-options + pains→choices (H-0037) | creative-lead | Doing | `company/handoffs/H-0037-brief.md` | 2026-11-28 |
 | T-052 | Trend library v0 (20 dated entries) + fake-door/waitlist notes + label rule (H-0044) | product-lead | Doing | `company/handoffs/H-0044-brief.md` | 2026-11-28 |
-| T-053 | Backend: FastAPI, jobs, versions undo/redo, preview/export, Remix, Create routes, access, retention, CI (H-0038) | engineering-lead | Doing | `company/handoffs/H-0038-brief.md` | 2026-11-28 |
-| T-054 | Web frontend per STUDIO_UX.md, RTL, a11y, screenshots (H-0039) | engineering-lead | Todo | `company/handoffs/H-0039-brief.md` (starts after T-051) | 2026-11-28 |
+| T-053 | Backend: FastAPI, jobs, versions undo/redo, preview/export, Remix, Create routes, access, retention, CI (H-0038) | engineering-lead | Todo | `company/handoffs/H-0038-brief.md` | 2026-11-28 |
+| T-054 | Web frontend per STUDIO_UX.md, RTL, a11y, screenshots (H-0039) | engineering-lead | Doing | `company/handoffs/H-0047-brief.md` (Step 1 skeleton; replaces H-0038/H-0039 parallel plan) | 2026-11-28 |
 | T-055 | Lighting, zoom modes, caption/text animations, majority-script direction; S-20 folded (H-0040) | engineering-lead | Doing | `company/handoffs/H-0040-brief.md` | 2026-11-28 |
 | T-056 | Background (Beta), voice-over ducking, 20 SFX + auto SFX (H-0041) | engineering-lead | Doing | `company/handoffs/H-0041-brief.md` | 2026-11-28 |
 | T-057 | Still images (S-19 folded), logo → 3 s video in 2 sizes, photos_to_video (H-0042) | engineering-lead | Doing | `company/handoffs/H-0042-brief.md` | 2026-11-28 |
