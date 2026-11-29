@@ -1,0 +1,16 @@
+# H-0048 review (Studio Step 2) · assurance-lead · 2026-11-29 · VERDICT: PASS-WITH-FIXES (S1:0 S2:1 S3:4)
+Scope: c11b9d9, 0c9acc0, 28dc0e1, c2cd22a; skim of 33aa93a (vocab). Written before reading the builder's confidence line.
+Evidence: `.venv/bin/python -m pytest -q tests` = 555 passed, 8 skipped (95 s). Scratch scripts are adv.py and e2e.py in this session's scratchpad.
+(1) PASS. Both ops go through Studio.apply: check_params, then validate (app/server.py:251-255), then History. Undo x2 is tested (tests/test_app.py, set_look test). Preview and export both call src.render.render; the look is applied once after concat (src/render/__init__.py:123-132). "before" is the same path without `look`, and RENDER_GRAPH 3 invalidates old cached renders.
+(2) PASS. 14 adversarial params were all rejected with E_OP_PARAM: 101, -1, 50.0, True, "60", 1e30, "Warm", "warm;drop", "", "auto‏", an Arabic preset name, position=left, an extra key. A filter-string value ("0.1:drawtext=...") is an E_SCHEMA error, and render re-validates before it builds the command. Residual: see F1.
+(3) PASS. On Download (5), measure() run 3x uncached was identical and equal to cache/<vid>/analysis/frames_v1.json: bands top 0 / middle 0 / bottom 0.131, luma 0.427. The cache key is the source content hash.
+(4) PASS. Download (5), 34.3 s timeline, 540x960, under parallel pytest load: no look 12.0 s, Warm 80 12.6 s (15 s or less). ffprobe: 540x960, 30/1, 34.333 s. Validate on the warm timeline gave [].
+(5) PASS. 5 valid and 7 invalid look fixtures, a schema-bounds sweep, a graph-order test, a real-render warm-vs-cool test, and app op tests are present and green.
+Vocab (33aa93a): self-authored, with no third-party corpus, URLs or personal data, so I see no rights problem. Every non-future candidate op and param exists. One process finding (F2).
+Fixes:
+- F1 S3 schemas/timeline.schema.json:123-126 (+ src/validate): NaN passes `minimum`/`maximum` (json.load accepts NaN; reproduced: 0 errors) and would reach `eq=` in src/render/__init__.py:126. Reject non-finite numbers in validate. Verify: a NaN fixture in look/invalid gives E_SCHEMA.
+- F2 S2 company/decisions/ADR-0028-strategy-v2-reference.md (33aa93a): this ADR is Accepted, and the commit edited its table row in place. CONSTITUTION forbids editing accepted ADRs, even though line 2 says the sequencing column is the Operator's. Record the change as a dated amendment note signed by the Founder, or revert it. Verify: git log shows an amendment line.
+- F3 S3 app/tools.py:72: `_stats` measures sources[0] only, so on multi-source timelines Auto look and Auto band ignore the other sources. Measure every source used (or the head clip's source), or document the limit in CAPABILITIES. Verify: a two-source unit test.
+- F4 S3 src/look.py:102,120: the docstring says "0 is neutral", but denoise=True (hqdn3d) is still applied at strength 0. Set denoise to strength>0, or fix the doc. Verify: look_values(...,0,...) denoise is False.
+- F5 S3 H-0048-return.md: the reproduction script e2e48.py lives only in the builder's scratchpad (I-1 reproducibility). Commit it under scripts/ or tests/. Verify: it runs from a clean checkout.
+Lift/merge: F1, F3 and F4 may land after merge. F2 needs an Operator or Founder action and does not block the H-0048 code.

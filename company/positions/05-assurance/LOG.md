@@ -75,3 +75,9 @@
 - Evidence: company/handoffs/H-0047-review.md
 - Learned: a free-string param that reaches a loader with a "path or id" branch is a path-traversal surface. Check every string param for this. Procedural slip: I saw the builder's confidence line before writing the verdict.
 - Next: verify fix 1 (recipe enum plus a test) before merge.
+
+### 2026-11-29 · H-0048-review · T2 (Studio Step 2) · DONE
+- Did: Ran the suite (555 passed, 8 skipped). Made 14 adversarial param attempts (all E_OP_PARAM) and a filter-injection attempt (E_SCHEMA; render re-validates). Ran measure() 3x uncached on Download (5): identical, and equal to the cache. Timed the preview under load: no look 12.0 s, Warm 80 12.6 s (34.3 s at 540x960). Skimmed the vocab commit for rights. Verdict PASS-WITH-FIXES (S2:1 accepted ADR-0028 edited in place by 33aa93a; S3:4 NaN passes the schema bounds, only sources[0] is measured, denoise at strength 0, repro script not committed).
+- Evidence: company/handoffs/H-0048-review.md
+- Learned: JSON Schema minimum/maximum do not reject NaN, so numeric bounds need an explicit finite check. I read the builder's confidence (Medium, band heuristic) after the verdict; it matches my residual risk.
+- Next: verify F1 (NaN fixture) and F2 (ADR amendment) before Studio Step 3.
