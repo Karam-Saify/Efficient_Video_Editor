@@ -40,3 +40,13 @@ tqdm==4.70.1
 truststore==0.10.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
+# Studio (H-0047): studio extra of pyproject.toml + transitives; httpx is for tests (fastapi TestClient).
+annotated-doc==0.0.7
+fastapi==0.165.0
+python-multipart==0.0.34
+starlette==1.10.0
+uvicorn==0.55.0
+httpx==0.29.0
+httpcore==1.0.9
+sniffio==1.3.1
+certifi==2026.11.20

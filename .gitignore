@@ -26,3 +26,6 @@ data/heldout/*
 
 # Quarantined files (unverified origin; never open or use)
 quarantine/
+
+# Studio project store (H-0047): uploads, versions, job logs
+studio_data/

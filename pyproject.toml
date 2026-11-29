@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 milp = ["PuLP==4.3.1"]
+studio = ["fastapi==0.165.0", "uvicorn==0.55.0", "python-multipart==0.0.34"]  # H-0047 Studio server
 media = [
     "faster-whisper==1.2.1",
     "scenedetect==0.7.3",  # pulls opencv-python; no -headless twin (both write cv2/, H-0003 review F4)

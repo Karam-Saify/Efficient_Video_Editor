@@ -1,0 +1,191 @@
+"""H-0047 Studio skeleton: History redo, core ops, and the HTTP flow upload -> ops -> undo/redo -> export.
+
+ASR is replaced by a fixed transcript (run_ingest monkeypatched); the clip is a 20 s ffmpeg test pattern, so the
+flow is deterministic and needs no model download. Renders are real (FFmpeg + libass).
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import server  # noqa: E402
+from app.tools import STUDIO_OPS, auto_edit, auto_zoom, check_params, removable_silence_ms  # noqa: E402
+from src.common import ROOT, probe  # noqa: E402
+from src.edit.history import History  # noqa: E402
+from src.edit.ops import EditContext, OpError, total_ms  # noqa: E402
+
+DUR_S = 20.0
+
+
+def _transcript() -> dict[str, Any]:
+    """Words every 0.4 s, 'um' at 3.0 s, silence 8-10 s and after 18 s."""
+    words, t = [], 0.3
+    while t < 18.0:
+        if not 8.0 <= t < 10.0:
+            words.append({"w": "um" if abs(t - 3.1) < 0.2 else "word", "start": round(t, 2), "end": round(t + 0.3, 2)})
+        t += 0.4
+    return {"language": "en", "language_probability": 1.0,
+            "segments": [{"text": " ".join(w["w"] for w in words), "start": 0.3, "end": 18.0, "words": words}]}
+
+
+@pytest.fixture(scope="module")
+def clip(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    p = tmp_path_factory.mktemp("clip") / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=size=360x640:rate=30:d={DUR_S}",
+                    "-f", "lavfi", "-i", f"sine=frequency=440:d={DUR_S}", "-c:v", "libx264", "-preset", "ultrafast",
+                    "-c:a", "aac", "-shortest", str(p)], check=True)
+    return p
+
+
+@pytest.fixture()
+def client(clip: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
+    data = ROOT / "studio_data" / f"_test-{uuid.uuid4().hex[:8]}"
+    monkeypatch.setenv("STUDIO_DATA", str(data))
+
+    def fake_ingest(video: Path, language: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        p = probe(video)
+        return {"duration": DUR_S, "has_audio": True, "width": p.get("width"), "height": p.get("height")}, _transcript()
+
+    monkeypatch.setattr(server, "run_ingest", fake_ingest)
+    app = server.create_app()
+    with TestClient(app) as c:
+        c.studio = app.state.studio  # type: ignore[attr-defined]
+        yield c
+    vids = {json.loads(p.read_text())["video_id"] for p in data.glob("projects/*/project.json")}
+    shutil.rmtree(data, ignore_errors=True)
+    for v in vids:
+        shutil.rmtree(ROOT / "cache" / v, ignore_errors=True)
+
+
+def _wait(c: TestClient, jid: str) -> dict[str, Any]:
+    j = c.studio.jobs.wait(jid, 300)
+    assert j["status"] == "done", j
+    return j
+
+
+# ---- History redo ---------------------------------------------------------------------------------------------
+def test_history_redo_restores_undone_versions_in_order_and_save_drops_redo(tmp_path: Path) -> None:
+    h = History(tmp_path / "h")
+    tls = [{"v": i} for i in range(3)]
+    for t in tls:
+        h.save(t)
+    assert h.undo() == tls[1] and h.undo() == tls[0]
+    assert h.redo_versions() == [1, 2]
+    assert h.redo() == tls[1] and h.head() == (1, tls[1])
+    assert h.save({"v": 9}) == 2 and h.redo_versions() == []
+    with pytest.raises(OpError, match="E_OP_REDO"):
+        h.redo()
+
+
+# ---- ops (pure, code-computed numbers) ------------------------------------------------------------------------
+def _base(clip: Path) -> tuple[dict[str, Any], EditContext]:
+    from src.captions import captions_from_words, words_from_transcript
+
+    words = words_from_transcript(_transcript(), "src0")
+    clips = [{"id": "c1", "source": "src0", "in_ms": 0, "out_ms": 20000}]
+    tl = {"version": "0.1", "canvas": {"width": 1080, "height": 1920, "fps": 30}, "target_duration_ms": 20000,
+          "sources": [{"id": "src0", "path": "x.mp4", "duration_ms": 20000, "has_audio": True}],
+          "tracks": {"video": clips, "captions": captions_from_words(words, clips, "src0")}}
+    return tl, EditContext(words=tuple(words), source_id="src0", base_dir=None)
+
+
+def test_auto_edit_cuts_filler_and_silence_deterministically(clip: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.tools as tools
+
+    monkeypatch.setattr(tools.edit_ops, "_checked", lambda tl, ctx: tl)  # no file on disk for "x.mp4"
+    tl, ctx = _base(clip)
+    assert removable_silence_ms(tl, ctx) > 3000
+    a, b = auto_edit(tl, ctx), auto_edit(tl, ctx)
+    assert a == b and total_ms(a) < total_ms(tl) - 3000
+    assert all("um" not in c["text"].split() for c in a["tracks"]["captions"])
+    assert any("um" in c["text"].split() for c in tl["tracks"]["captions"])
+
+
+def test_auto_zoom_spacing_and_replacement(clip: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.tools as tools
+
+    monkeypatch.setattr(tools.edit_ops, "_checked", lambda tl, ctx: tl)
+    tl, ctx = _base(clip)
+    hi = auto_zoom(tl, ctx, "high")
+    ats = [e["at_ms"] for e in hi["tracks"]["effects"]]
+    assert ats == sorted(ats) and all(b - a >= 2500 for a, b in zip(ats, ats[1:], strict=False)) and ats[0] >= 1000
+    lo = auto_zoom(hi, ctx, "low")
+    assert len(lo["tracks"]["effects"]) < len(ats)  # replaces, never stacks
+
+
+def test_check_params_rejects_unknown_op_param_and_enum() -> None:
+    with pytest.raises(OpError, match="E_OP_UNKNOWN"):
+        check_params("nope", {})
+    with pytest.raises(OpError, match="E_OP_PARAM"):
+        check_params("auto_zoom", {"intensity": "max"})
+    with pytest.raises(OpError, match="E_OP_PARAM"):
+        check_params("auto_edit", {"x": 1})
+    assert check_params("auto_zoom", {}) == {"intensity": "medium"}
+    assert set(STUDIO_OPS) == {"auto_edit", "set_caption_style", "auto_zoom", "apply_recipe"}
+
+
+# ---- HTTP flow ------------------------------------------------------------------------------------------------
+def test_full_flow_upload_ops_undo_redo_export(client: TestClient, clip: Path) -> None:
+    assert client.get("/").status_code == 200
+    with clip.open("rb") as f:
+        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")},
+                        data={"spoken_language": "en", "ui_language": "ar"})
+    assert r.status_code == 200, r.text
+    pid, jid = r.json()["project_id"], r.json()["job_id"]
+    proj = _wait(client, jid)["result"]
+    assert proj["head"] == 0 and proj["versions"][0]["note"]["key"] == "note.import"
+    assert proj["language"] == {"ui": "ar", "spoken": "en", "detected": "en"}
+
+    def op(name: str, **params: Any) -> dict[str, Any]:
+        r = client.post(f"/api/projects/{pid}/ops", json={"op": name, "params": params})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    a = op("auto_edit")
+    assert a["note"]["key"] == "note.auto_edit" and a["note"]["vars"]["removed_s"] > 3
+    pv = _wait(client, a["job_id"])["result"]
+    assert (pv["width"], pv["height"]) == (540, 960)
+    assert client.get(pv["url"]).status_code == 200
+    op("set_caption_style", preset="bold_box")
+    z = op("auto_zoom", intensity="medium")
+    assert z["note"]["vars"]["count"] >= 1 and z["project"]["summary"]["zooms"]
+    remix = client.get(f"/api/projects/{pid}/remix").json()
+    assert 1 <= len(remix) <= 3 and remix == client.get(f"/api/projects/{pid}/remix").json()
+    rx = op("apply_recipe", recipe=remix[0]["recipe"])
+    assert rx["project"]["summary"]["recipe"] == remix[0]["recipe"] and rx["version"] == 4
+
+    u1 = client.post(f"/api/projects/{pid}/undo").json()
+    assert u1["note"]["vars"]["what"]["key"] == "note.apply_recipe"
+    u2 = client.post(f"/api/projects/{pid}/undo").json()
+    assert u2["project"]["head"] == 2 and u2["project"]["can_redo"]
+    rd = client.post(f"/api/projects/{pid}/redo").json()
+    assert rd["project"]["head"] == 3 and rd["note"]["vars"]["what"]["key"] == "note.auto_zoom"
+    assert rd["project"]["summary"]["zooms"] == z["project"]["summary"]["zooms"]
+
+    ex = client.post(f"/api/projects/{pid}/export").json()
+    res = _wait(client, ex["job_id"])["result"]
+    assert (res["width"], res["height"]) == (1080, 1920) and res["size_bytes"] > 0
+    d = client.get(res["url"] + "?download=1")
+    assert d.status_code == 200 and "attachment" in d.headers.get("content-disposition", "")
+    again = client.post(f"/api/projects/{pid}/export").json()["job_id"]
+    assert _wait(client, again)["result"]["url"] == res["url"]  # cached by timeline hash
+
+
+def test_errors_are_coded_json_never_tracebacks(client: TestClient) -> None:
+    r = client.get("/api/projects/../../etc")
+    assert r.status_code == 404
+    r = client.get("/api/projects/0123456789ab-en")
+    assert r.status_code == 404 and r.json()["error"]["code"] == "E_NOT_FOUND"
+    assert client.get("/api/jobs/j999").json()["error"]["code"] == "E_NOT_FOUND"
+    r = client.post("/api/projects", files={"file": ("a.mp4", b"x", "video/mp4")}, data={"spoken_language": "fr"})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM"
