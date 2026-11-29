@@ -82,6 +82,8 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
                   size: tuple[int, int] | None = None) -> list[str]:
     o = tl["output"]
     w, h, fps = o["width"], o["height"], o["fps"]
+    if size is not None:  # whole graph at the output size (H-0047); the ASS keeps PlayRes = canvas, libass scales it
+        w, h = int(size[0]), int(size[1])
     mode = o.get("reframe", "crop_center")
     src_ids = list(tl["sources"])
     cmd = ["ffmpeg", "-v", "error", "-y"]
@@ -106,16 +108,16 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
     parts.append(f"{''.join(cat)}concat=n={len(cat)}:v=1:a=1[vc][ac]")
     vout = "vc"
     for i, z in enumerate(tl.get("zooms", [])):
+        # H-0047: crop/scale only the zoom window (+1 frame each side); `enable` still decides which frames show it
+        za, ze = max(0.0, round(z["at"] - 1 / fps, 6)), round(z["end"] + 1 / fps, 6)
         parts.append(f"[{vout}]split[zb{i}][zs{i}];"
-                     f"[zs{i}]crop=w=trunc(iw/{z['scale']}/2)*2:h=trunc(ih/{z['scale']}/2)*2,scale={w}:{h},setsar=1[zz{i}];"
-                     f"[zb{i}][zz{i}]overlay=0:0:enable='gte(t,{z['at']})*lt(t,{z['end']})'[z{i}]")
+                     f"[zs{i}]trim=start={za}:end={ze},"  # trim keeps source timestamps
+                     f"crop=w=trunc(iw/{z['scale']}/2)*2:h=trunc(ih/{z['scale']}/2)*2,scale={w}:{h},setsar=1[zz{i}];"
+                     f"[zb{i}][zz{i}]overlay=0:0:eof_action=pass:enable='gte(t,{z['at']})*lt(t,{z['end']})'[z{i}]")
         vout = f"z{i}"
     if ass_path is not None:
         parts.append(f"[{vout}]ass=filename='{ass_path}':shaping=complex[vs]")
         vout = "vs"
-    if size is not None and tuple(size) != (w, h):  # output scale last: ASS PlayRes stays at canvas size (H-0047)
-        parts.append(f"[{vout}]scale={int(size[0])}:{int(size[1])},setsar=1[vo]")
-        vout = "vo"
     cmd += ["-filter_complex", ";".join(parts), "-map", f"[{vout}]", "-map", "[ac]",
             "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)]

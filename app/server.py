@@ -41,6 +41,7 @@ MAX_SOURCE_MS = 60_000
 LANGS = ("ar", "en", "auto")
 RENDER = {"preview": {"size": (540, 960), "preset": "ultrafast", "crf": 28},
           "export": {"size": (1080, 1920), "preset": "veryfast", "crf": 20}}
+RENDER_GRAPH = 2  # bump when src/render's filter graph changes, so cached previews/exports are not reused (H-0047)
 REMIX_COUNT = 3
 _FILE = re.compile(r"^[0-9a-f]{16}\.mp4$")
 
@@ -213,7 +214,8 @@ class Studio:
 
     # ---- render --------------------------------------------------------------------------------------------------
     def render_key(self, tl: dict[str, Any], kind: str) -> str:
-        return hashlib.sha256((canonical(tl) + canonical(RENDER[kind])).encode()).hexdigest()[:16]
+        key = canonical(tl) + canonical({**RENDER[kind], "graph": RENDER_GRAPH})
+        return hashlib.sha256(key.encode()).hexdigest()[:16]
 
     def render_path(self, pid: str, kind: str, key: str) -> Path:
         return cache_dir(self.meta(pid)["video_id"]) / "studio" / kind / f"{key}.mp4"
@@ -271,7 +273,7 @@ class Studio:
                 continue
             gap = abs(res["fill"]["length_s"] * 1000 - m["source"]["duration_ms"])
             rows.append(((len(res["unrendered"]), gap, r["id"]),
-                         {"recipe": r["id"], "title": r.get("title", r["id"]),
+                         {"recipe": r["id"], "title": r.get("name", r["id"]),
                           "seconds": round(total_ms(res["timeline"]) / 1000, 1)}))
         return [row for _, row in sorted(rows, key=lambda x: x[0])[:REMIX_COUNT]]
 
