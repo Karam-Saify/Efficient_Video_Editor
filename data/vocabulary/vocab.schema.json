@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Arabic Creative Vocabulary",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string"},
+    "entries": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/entry"}}
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "area", "dialect", "register", "surface_forms", "concept", "candidate_ops", "ambiguity", "examples", "founder_review"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^v[0-9]{3}-[a-z]+$"},
+        "area": {"enum": ["pace", "cut", "captions", "zoom", "sound", "look", "hook", "length", "tone"]},
+        "dialect": {"type": "array", "minItems": 1, "uniqueItems": true,
+                    "items": {"enum": ["lb", "msa", "gulf", "eg", "code-switch"]}},
+        "register": {"enum": ["casual", "formal"]},
+        "surface_forms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["arabic", "arabizi", "other"],
+          "properties": {
+            "arabic": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "arabizi": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "other": {"type": "array", "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "concept": {"type": "string", "minLength": 1},
+        "candidate_ops": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "params"],
+            "properties": {
+              "op": {"type": "string", "pattern": "^[a-z_]+$"},
+              "params": {"type": "object"},
+              "future": {"const": true}
+            }
+          }
+        },
+        "ambiguity": {"type": "string", "minLength": 1},
+        "examples": {"type": "array", "minItems": 1, "maxItems": 2,
+                     "items": {"type": "object", "additionalProperties": false, "required": ["input", "expected"],
+                               "properties": {"input": {"type": "string"}, "expected": {"type": "string"}}}},
+        "founder_review": {"type": "boolean"}
+      }
+    }
+  }
+}
