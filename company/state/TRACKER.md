@@ -7,8 +7,8 @@
      BUILD_CHECKLIST.md is replaced by this file (it never existed in this repo; nothing to archive). -->
 
 <!-- stats:start -->
-**53 items · 13 done (25 %)** · Todo 29 · Doing 6 · Blocked 5 · Done 13 · Dropped 0  
-Open by owner: assurance-lead 3, creative-lead 2, engineering-lead 14, founder 13, operator 3, product-lead 2, research-lead 3
+**76 items · 14 done (18 %)** · Todo 41 · Doing 16 · Blocked 5 · Done 14 · Dropped 0  
+Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 34, founder 13, operator 4, product-lead 2, research-lead 3
 <!-- stats:end -->
 
 ## Engine and product
@@ -75,6 +75,33 @@ Open by owner: assurance-lead 3, creative-lead 2, engineering-lead 14, founder 1
 | T-062 | Add `ANTHROPIC_API_KEY` as a Codespace secret so live Ideas/Content can be accepted | founder | Todo | `company/decisions/ADR-0027-studio-prototype-build.md` | 2026-11-28 |
 | T-063 | Resume parked sprint items S-14, S-17, S-18 (rest), S-21, S-23, S-24, S-28, S-30 (WIP intact in worktrees) | operator | Blocked | waits for T-061 | 2026-11-28 |
 | T-064 | EXP-008 amendment record: caption base direction = majority script (ADR-0027 item 6) | research-lead | Todo | — | 2026-11-28 |
+
+## E16 MVP 10 Dec (ADR-0029, branch `proto/studio`)
+| ID | Item | Owner | Status | Evidence | Updated |
+|---|---|---|---|---|---|
+| T-065 | ADR-0029 MVP sprint rules R1–R4 + fixed scope | operator | Done | `company/decisions/ADR-0029-mvp-sprint-10-dec.md` | 2026-11-29 |
+| T-066 | Upload + consent checkbox | engineering-lead | Doing | upload works (H-0047); consent checkbox missing | 2026-11-29 |
+| T-067 | Transcription as background job with real progress | engineering-lead | Doing | works on 1 EN clip; progress jumps 5→80%; Arabic ASR blocked (T-085) | 2026-11-29 |
+| T-068 | Auto edit: silence/filler rules + recipe structure | engineering-lead | Doing | H-0047, 1 clip | 2026-11-29 |
+| T-069 | Readable captions: outline/box, auto contrast, safe zones, auto position | engineering-lead | Doing | position H-0048; outline/animations H-0049 running | 2026-11-29 |
+| T-070 | Caption editor: inline text + timing, saved human_verified, captions-only re-render | engineering-lead | Todo | R3 fallback for ASR | 2026-11-29 |
+| T-071 | Caption animations: word highlight + pop; Arabizi + Arabic-French tests | engineering-lead | Doing | H-0049 running | 2026-11-29 |
+| T-072 | Lighting Auto/Brighter/Warm/Cool; default strength set by creative from 3 before/after frames | engineering-lead | Doing | H-0048 PASS-WITH-FIXES; strength value pending | 2026-11-29 |
+| T-073 | Zoom in/out by rules | engineering-lead | Doing | zoom in works (H-0047); zoom out not yet | 2026-11-29 |
+| T-074 | Sound effects by rules, licensed CC0 | engineering-lead | Todo | stretch today | 2026-11-29 |
+| T-075 | Remix (recipes) | engineering-lead | Doing | H-0047, 1 clip | 2026-11-29 |
+| T-076 | Voice-over: record own voice + ducking | engineering-lead | Todo | — | 2026-11-29 |
+| T-077 | Undo/redo | engineering-lead | Doing | tests in tests/test_app.py | 2026-11-29 |
+| T-078 | Export 1080×1920 | engineering-lead | Doing | 51–57 s, 1 clip | 2026-11-29 |
+| T-079 | Background change (Beta, only if it works on 3 clips by 7 Dec) | engineering-lead | Todo | — | 2026-11-29 |
+| T-080 | Create: logo → 3 s video, 5 templates, 2 sizes | engineering-lead | Todo | — | 2026-11-29 |
+| T-081 | Create: photos → video | engineering-lead | Todo | recipe photos_to_video exists; stills WIP on sprint/19-stills | 2026-11-29 |
+| T-082 | Create: ideas + script/shot list (LLM, capped, curated trends labelled) | engineering-lead | Todo | needs T-062 API key; src/llm WIP on sprint/16-llm-wrapper | 2026-11-29 |
+| T-083 | Waitlist cards: avatar + AI voice | engineering-lead | Todo | — | 2026-11-29 |
+| T-084 | Access token on every request + rate limit (before any partner) | engineering-lead | Todo | — | 2026-11-29 |
+| T-085 | [ASR] robustness: multi-window language detection, Demucs when music is loud, ASR_SUSPICIOUS → caption editor | engineering-lead | Todo | full labelled diagnostic when LABELS.csv exists (EXP-012) | 2026-11-29 |
+| T-086 | R1 acceptance: every feature on ≥3 real clips (EN + AR) end to end | assurance-lead | Todo | ADR-0029 R1 | 2026-11-29 |
+| T-087 | Milestone summary docs/MILESTONE_SUMMARY.md (end of each day) | operator | Todo | — | 2026-11-29 |
 
 ## Founder decisions pending
 | ID | Item | Owner | Status | Evidence | Updated |
