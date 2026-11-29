@@ -312,3 +312,14 @@ def test_render_progress_drains_a_large_stderr_without_deadlock() -> None:
     assert not t.is_alive(), "render progress deadlocked on a full stderr pipe"
     assert seen[:3] == [0.5, 1.0, 1.0]
     assert res["err"].returncode == 3 and len(res["err"].stderr) == 1 << 20
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_ar_notes_wrap_latin_tokens_in_bidi_isolates() -> None:
+    js = (ROOT / "app" / "web" / "app.js").read_text(encoding="utf-8")
+    fn = js[js.index("function t(key, vars)"):]
+    fn = fn[:fn.index("\n}\n") + 3]
+    prog = ("const S={ui:'ar'};const T={ar:{'k':'اللغة {language}، {words}'},en:{}};\n" + fn
+            + "\nprocess.stdout.write(t('k',{language:'en',words:12}));")
+    out = subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True).stdout
+    assert out == "اللغة ⁨en⁩، 12"

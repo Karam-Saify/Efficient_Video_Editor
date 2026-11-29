@@ -50,6 +50,7 @@ function t(key, vars) {
     let val = v;
     if (v && typeof v === "object" && v.key) val = t(v.key, v.vars);
     else if (k === "preset" || k === "intensity") val = T[S.ui][`${k}.${v}`] ?? v;
+    if (S.ui === "ar" && /[A-Za-z]/.test(String(val))) val = `\u2068${val}\u2069`;  // FSI..PDI: Latin stays put in RTL
     s = s.replaceAll(`{${k}}`, val);
   }
   return s;
