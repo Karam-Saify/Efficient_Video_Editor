@@ -34,3 +34,9 @@ listed and are changed only by ADR.
 | Escaped defects (found after a GO) | Assurance | 0 Sev-1 | any Sev-1 |
 | Scope changes per milestone | Product | ≤ 2 | > 2 |
 | Dissent predictions checked at gate | Assurance | 100% | any skipped |
+
+## Measurement rules (ADR-0028 items 3-4)
+1. Per-dialect results are always reported with their sample size n (e.g. "Lebanese 7/10, n=10"); no pooled number without the per-dialect split.
+2. Every failure carries exactly one error-source tag: ASR | LANGUAGE | RECIPE | RENDER | UX.
+3. Readiness is judged on the rendered video only (never on timeline JSON, transcripts or previews).
+4. Failure-to-fix loop: TRACKER.md and incident rows describing a failure start their title with the tag in brackets, e.g. "[ASR] dialect word misheard". No column change. `/daily` counts open/closed rows by tag on Sundays.
