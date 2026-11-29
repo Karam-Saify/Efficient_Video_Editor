@@ -63,6 +63,8 @@ FIELDS: tuple[Field, ...] = (
           "hook; one ASS style each, EXP-008 pair, Regular weight, Encoding -1; any other name: UNSUPPORTED_FIELD"),
     Field("tracks.captions[].dir", "render", "y", "y", "libass auto base direction (ASS Encoding -1) follows the "
           "first strong character; a `dir` that disagrees with it cannot be rendered: UNSUPPORTED_FIELD"),
+    Field("tracks.captions[].human_verified", "meta", "y", "n", "H-0050: a person checked or edited the caption "
+          "(Studio caption editor, op edit_caption); not drawn"),
     Field("tracks.effects[].type", "render", "y", "y", "zoom = punch-in on the output: centre crop by 1/scale, "
           "scaled back to the canvas, instant in/out, under the captions (overlay with `enable`)"),
     Field("tracks.effects[].target", "meta", "y", "n", "must be a clip id (E_EFFECT_TARGET); the clip that contains "

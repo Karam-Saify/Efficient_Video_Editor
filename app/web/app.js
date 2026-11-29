@@ -102,7 +102,11 @@ async function api(method, path, body) {
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers = { "Content-Type": "application/json" }; }
   const r = await fetch(path, opt);
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((data.error && data.error.detail) || t("error.generic"));
+  if (!r.ok) {
+    const key = data.error && `error.${data.error.code}`;  // H-0050: coded errors with a UI text (auth, rate, consent)
+    if (key && (T[S.ui][key] || T.en[key])) throw new Error(t(key));
+    throw new Error((data.error && data.error.detail) || t("error.generic"));
+  }
   return data;
 }
 

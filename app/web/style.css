@@ -54,3 +54,8 @@ button:disabled { opacity: .45; cursor: default; }
 .compare button:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
 .compare button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .consent { display: flex; gap: .5rem; align-items: flex-start; margin: .75rem 0; }
+.capedit { display: grid; gap: .75rem; }
+.caprow { display: grid; gap: .35rem; border-bottom: 1px solid #0002; padding-bottom: .5rem; }
+.caprow .captext { width: 100%; font-size: 1.05rem; padding: .4rem; unicode-bidi: plaintext; }
+.captimes { display: flex; gap: .4rem; flex-wrap: wrap; }
+.captimes input { width: 5.5rem; padding: .3rem; }

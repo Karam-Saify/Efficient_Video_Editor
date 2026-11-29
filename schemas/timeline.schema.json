@@ -73,7 +73,8 @@
               "start_ms": { "$ref": "#/$defs/ms" },
               "end_ms": { "$ref": "#/$defs/ms" },
               "style": { "type": "string", "minLength": 1, "description": "Named style from the style guide, e.g. 'hook'." },
-              "dir": { "enum": ["rtl", "ltr"] }
+              "dir": { "enum": ["rtl", "ltr"] },
+              "human_verified": { "type": "boolean", "description": "H-0050: true once a person has checked or edited this caption's text and timing (R3 ASR fallback). Absent = machine output." }
             }
           }
         },

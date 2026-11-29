@@ -24,7 +24,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import auth, consent
+from app import auth, consent, editor  # editor registers the edit_caption op
 from app.jobs import Jobs
 from app.tools import STUDIO_OPS, check_params
 from src.captions import captions_from_words, words_from_transcript
@@ -495,5 +495,6 @@ def create_app(limits: dict[str, tuple[int, int]] | None = None) -> FastAPI:
             raise ApiError(404, "E_NOT_FOUND", "no such job")
         return j
 
+    editor.install(api, st)  # H-0050: GET /api/projects/{pid}/captions
     api.mount("/static", StaticFiles(directory=WEB), name="static")
     return api

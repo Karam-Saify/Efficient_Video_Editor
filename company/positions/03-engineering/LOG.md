@@ -102,3 +102,9 @@
 - Evidence: commits 7848d67..05377f7 on proto/studio; pytest 491 passed, 8 skipped; ruff clean.
 - Learned: FastAPI treats an empty form field as missing, so it gets the default. An upload limit needs ASGI middleware because Starlette spools the multipart body before the handler runs.
 - Next: Assurance re-check of fix 1, then merge.
+
+### 2026-11-29 · H-0050 · T2 · PARTIAL
+- Did: Studio access token + rate limit (app/auth.py), upload consent EN+AR (app/consent.py), caption editor op edit_caption + UI (app/editor.py, app/web/editor.js), schema captions[].human_verified + 5/5 fixtures.
+- Evidence: company/handoffs/H-0050-return.md; unit 2 full suite 584 passed/9 skipped; test_editor 29 passed; ruff clean.
+- Learned: auth must be the outermost ASGI middleware so an unauthenticated upload is refused before the body is read; job polling at 0.4 s needs its own looser bucket.
+- Next: full suite re-run, Assurance review, rule for human edits surviving later cuts.
