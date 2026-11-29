@@ -117,7 +117,7 @@ def look_values(preset: str, strength: int, stats: dict[str, Any]) -> dict[str, 
         gamma, brightness, contrast = 1 + s * 0.30 + s * min(0.15, dark), s * 0.04, 1 + s * 0.05
     out: dict[str, Any] = {"eq": {"brightness": _clamp(brightness, -0.2, 0.2), "contrast": _clamp(contrast, 0.8, 1.4),
                                   "saturation": _clamp(saturation, 0.8, 1.4), "gamma": _clamp(gamma, 0.8, 1.5)},
-                           "denoise": True}
+                           "denoise": s > 0}  # H-0048 F4: strength 0 = no filter at all
     if preset == "warm":
         out["temperature_k"] = round(NEUTRAL_K - 2000 * s)
     elif preset == "cool":

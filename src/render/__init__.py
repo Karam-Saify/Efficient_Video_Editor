@@ -123,13 +123,15 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
     if tl.get("look"):  # H-0048: once on the concatenated output, so preview and export share it; before zooms
         lk, eq = tl["look"], tl["look"]["eq"]
         chain = ["hqdn3d=1.5:1.5:3:3"] if lk.get("denoise") else []
-        chain.append(f"eq=brightness={eq['brightness']}:contrast={eq['contrast']}:saturation={eq['saturation']}"
-                     f":gamma={eq['gamma']}")
-        if lk.get("temperature_k"):  # lutyuv chroma shift: colortemperature cost +10 s per 34 s preview (H-0048)
-            o = temperature_offset(lk["temperature_k"])
-            chain.append(f"lutyuv=u=val{-o:+d}:v=val{o:+d}")
-        parts.append(f"[vc]{','.join(chain)}[vl]")
-        vout = "vl"
+        if (eq["brightness"], eq["contrast"], eq["saturation"], eq["gamma"]) != (0, 1, 1, 1):  # neutral eq: no filter
+            chain.append(f"eq=brightness={eq['brightness']}:contrast={eq['contrast']}:saturation={eq['saturation']}"
+                         f":gamma={eq['gamma']}")
+        toff = temperature_offset(lk["temperature_k"]) if lk.get("temperature_k") else 0
+        if toff:  # lutyuv chroma shift: colortemperature cost +10 s per 34 s preview (H-0048)
+            chain.append(f"lutyuv=u=val{-toff:+d}:v=val{toff:+d}")
+        if chain:
+            parts.append(f"[vc]{','.join(chain)}[vl]")
+            vout = "vl"
     for i, z in enumerate(tl.get("zooms", [])):
         # H-0047: crop/scale only the zoom window (+1 frame each side); `enable` still decides which frames show it
         za, ze = max(0.0, round(z["at"] - 1 / fps, 6)), round(z["end"] + 1 / fps, 6)

@@ -67,11 +67,24 @@ def auto_edit(tl: Timeline, ctx: EditContext) -> Timeline:
 
 
 def _stats(tl: Timeline, ctx: EditContext) -> dict[str, Any]:
-    """Frame analysis of the first source (src/look.py), cached per source content hash."""
+    """Frame analysis (src/look.py, cached per source content hash) of EVERY source the video track uses (H-0048 F3):
+    mean_luma, contrast and each band's text density are the average of the per-source values weighted by how many
+    ms of the edit come from that source, so a 2 s insert from another source counts 2 s worth, not 0 or 50%."""
+    used: dict[str, int] = {}
+    for c in tl["tracks"]["video"]:
+        used[c["source"]] = used.get(c["source"], 0) + c["out_ms"] - c["in_ms"]
+    paths = {s["id"]: s["path"] for s in tl["sources"]}
+    base = Path(ctx.base_dir or Path.cwd())
     try:
-        return analyze(Path(ctx.base_dir or Path.cwd()) / tl["sources"][0]["path"])
-    except (OSError, ValueError) as e:
+        per = [(analyze(base / paths[sid]), ms) for sid, ms in used.items()]
+    except (OSError, ValueError, KeyError) as e:
         raise OpError("E_OP_ANALYZE", f"the video frames could not be analysed: {e}") from None
+    total = sum(ms for _, ms in per) or 1
+    if len(per) == 1:
+        return per[0][0]
+    return {"mean_luma": round(sum(st["mean_luma"] * ms for st, ms in per) / total, 4),
+            "contrast": round(sum(st["contrast"] * ms for st, ms in per) / total, 4),
+            "bands": {b: round(sum(st["bands"][b] * ms for st, ms in per) / total, 4) for b in BANDS}}
 
 
 def set_look(tl: Timeline, ctx: EditContext, preset: str = "auto", strength: int = 60) -> Timeline:

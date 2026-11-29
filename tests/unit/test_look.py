@@ -140,3 +140,42 @@ def test_real_render_warm_is_warmer_than_cool(tmp_path: Path) -> None:
         px = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3).astype(float)
         red_minus_blue[preset] = px[:, 0].mean() - px[:, 2].mean()
     assert red_minus_blue["warm"] > 5 and red_minus_blue["cool"] < -5
+
+
+def test_nan_and_infinity_are_schema_errors() -> None:  # H-0048 F1
+    tl = read_json(VALID[0])
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        tl["look"]["eq"]["gamma"] = bad
+        issues = validate(tl, base_dir=ROOT)
+        assert issues and {(i.code, i.path) for i in issues} == {("E_SCHEMA", "/look/eq/gamma")}
+
+
+def test_strength_zero_is_no_filter_at_all(tmp_path: Path) -> None:  # H-0048 F4
+    from src.render import build_command
+    from src.render.adapter import to_render_model
+
+    for preset in LOOK_PRESETS:
+        v = look_values(preset, 0, {"mean_luma": 0.2, "contrast": 0.05})
+        assert v["denoise"] is False and v["eq"] == {"brightness": 0, "contrast": 1, "saturation": 1, "gamma": 1}
+        tl = read_json(VALID[0])
+        tl["look"] = {"preset": preset, "strength": 0, "eq": v["eq"], "denoise": v["denoise"],
+                      **({"temperature_k": v["temperature_k"]} if "temperature_k" in v else {})}
+        graph = " ".join(build_command(to_render_model(tl), tmp_path / "o.mp4", None, "veryfast", 20))
+        assert "hqdn3d" not in graph and "eq=" not in graph and "lutyuv" not in graph
+
+
+def test_auto_stats_weight_every_source_by_duration(monkeypatch: pytest.MonkeyPatch) -> None:  # H-0048 F3
+    from app import tools
+    from src.edit.ops import EditContext
+
+    stats = {"a.mp4": {"mean_luma": 0.2, "contrast": 0.1, "bands": {"top": 0.0, "middle": 0.0, "bottom": 0.4}},
+             "b.mp4": {"mean_luma": 0.8, "contrast": 0.3, "bands": {"top": 0.4, "middle": 0.0, "bottom": 0.0}}}
+    monkeypatch.setattr(tools, "analyze", lambda p: stats[Path(p).name])
+    tl = {"sources": [{"id": "a", "path": "a.mp4"}, {"id": "b", "path": "b.mp4"}],
+          "tracks": {"video": [{"source": "a", "in_ms": 0, "out_ms": 1000},
+                               {"source": "b", "in_ms": 0, "out_ms": 3000}]}}
+    st = tools._stats(tl, EditContext(words=[], source_id="a", base_dir=ROOT))
+    assert st["mean_luma"] == 0.65 and st["contrast"] == 0.25
+    assert st["bands"] == {"top": 0.3, "middle": 0.0, "bottom": 0.1}
+    tl["tracks"]["video"] = tl["tracks"]["video"][:1]  # one source: its own values, unchanged
+    assert tools._stats(tl, EditContext(words=[], source_id="a", base_dir=ROOT)) == stats["a.mp4"]

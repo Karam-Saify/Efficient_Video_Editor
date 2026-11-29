@@ -35,6 +35,7 @@ testing; every other protected root stays refused. Only `python -m src.demo` set
 from __future__ import annotations
 
 import hashlib
+import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -94,9 +95,21 @@ def _schema_code(err: jsonschema.ValidationError) -> str:
     return "E_SCHEMA"
 
 
+def _non_finite(node: Any, parts: tuple[Any, ...] = ()) -> list[Issue]:
+    """NaN / Infinity (json.load accepts them) pass `minimum`/`maximum` in JSON Schema; reject them here (H-0048 F1)."""
+    if isinstance(node, float) and not math.isfinite(node):
+        return [Issue("E_SCHEMA", _pointer(parts), f"{node!r} is not a finite number")]
+    if isinstance(node, dict):
+        return [i for k, v in node.items() for i in _non_finite(v, (*parts, k))]
+    if isinstance(node, list):
+        return [i for k, v in enumerate(node) for i in _non_finite(v, (*parts, k))]
+    return []
+
+
 def schema_issues(tl: Any) -> list[Issue]:
     validator = _Validator(read_json(SCHEMA_PATH))
     out = [Issue(_schema_code(e), _pointer(e.absolute_path), e.message) for e in validator.iter_errors(tl)]
+    out += _non_finite(tl)
     return sorted(out, key=lambda i: (i.path, i.code, i.message))
 
 
