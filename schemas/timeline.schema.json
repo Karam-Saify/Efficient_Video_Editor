@@ -111,7 +111,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["preset", "strength", "eq"],
-      "description": "Enhance lighting (H-0048). Set by the set_look op from measured source stats (src/look.py); every number is computed by code, never by an LLM (I-4). Rendered once on the concatenated output, before zooms and captions: hqdn3d (if denoise), eq, then colortemperature (if temperature_k).",
+      "description": "Enhance lighting (H-0048). Set by the set_look op from measured source stats (src/look.py); every number is computed by code, never by an LLM (I-4). Rendered once on the concatenated output, before zooms and captions: hqdn3d (if denoise), eq, then a lutyuv chroma shift (if temperature_k).",
       "properties": {
         "preset": { "enum": ["auto", "brighter", "warm", "cool"] },
         "strength": { "type": "integer", "minimum": 0, "maximum": 100 },
@@ -126,7 +126,7 @@
             "gamma": { "type": "number", "minimum": 0.8, "maximum": 1.5 }
           }
         },
-        "temperature_k": { "type": "integer", "minimum": 4000, "maximum": 9500, "description": "FFmpeg colortemperature; 6500 is neutral, lower is warmer." },
+        "temperature_k": { "type": "integer", "minimum": 4000, "maximum": 9500, "description": "Colour temperature, rendered as a lutyuv chroma shift (src/render temperature_offset); 6500 is neutral, lower is warmer." },
         "denoise": { "type": "boolean", "description": "Light hqdn3d before eq." },
         "measured": {
           "type": "object",

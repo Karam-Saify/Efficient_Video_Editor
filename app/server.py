@@ -42,7 +42,7 @@ LANGS = ("ar", "en", "auto")
 UI_LANGS = ("en", "ar")
 RENDER = {"preview": {"size": (540, 960), "preset": "ultrafast", "crf": 28},
           "export": {"size": (1080, 1920), "preset": "veryfast", "crf": 20}}
-RENDER_GRAPH = 2  # bump when src/render's filter graph changes, so cached previews/exports are not reused (H-0047)
+RENDER_GRAPH = 3  # bump when the filter graph changes so cached renders are not reused (H-0047; 3: H-0048 look)
 REMIX_COUNT = 3
 _FILE = re.compile(r"^[0-9a-f]{16}\.mp4$")
 UPLOAD_PATH = "/api/projects"

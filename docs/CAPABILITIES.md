@@ -42,7 +42,7 @@ A field with kind `render` and rendered `n` is rejected by `src.validate` with `
 | `look.eq.contrast` | render | y | y | FFmpeg eq contrast, 0.8 to 1.4 |
 | `look.eq.saturation` | render | y | y | FFmpeg eq saturation, 0.8 to 1.4 |
 | `look.eq.gamma` | render | y | y | FFmpeg eq gamma, 0.8 to 1.5 |
-| `look.temperature_k` | render | y | y | FFmpeg colortemperature after eq; 6500 neutral, lower = warmer |
+| `look.temperature_k` | render | y | y | lutyuv chroma shift after eq, 250 K/level; 6500 neutral |
 | `look.denoise` | render | y | y | light hqdn3d before eq |
 | `look.measured.mean_luma` | meta | y | n | source mean luma the values came from |
 | `look.measured.contrast` | meta | y | n | source luma standard deviation the values came from |

@@ -81,7 +81,7 @@ FIELDS: tuple[Field, ...] = (
     Field("look.eq.contrast", "render", "y", "y", "FFmpeg eq contrast, 0.8 to 1.4"),
     Field("look.eq.saturation", "render", "y", "y", "FFmpeg eq saturation, 0.8 to 1.4"),
     Field("look.eq.gamma", "render", "y", "y", "FFmpeg eq gamma, 0.8 to 1.5"),
-    Field("look.temperature_k", "render", "y", "y", "FFmpeg colortemperature after eq; 6500 neutral, lower = warmer"),
+    Field("look.temperature_k", "render", "y", "y", "lutyuv chroma shift after eq, 250 K/level; 6500 neutral"),
     Field("look.denoise", "render", "y", "y", "light hqdn3d before eq"),
     Field("look.measured.mean_luma", "meta", "y", "n", "source mean luma the values came from"),
     Field("look.measured.contrast", "meta", "y", "n", "source luma standard deviation the values came from"),

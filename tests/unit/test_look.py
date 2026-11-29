@@ -103,7 +103,7 @@ def test_render_graph_applies_look_once_before_zoom_and_moves_captions(tmp_path:
     graph = calls[0][calls[0].index("-filter_complex") + 1]
     assert graph.count("eq=brightness=") == 1 and graph.count("hqdn3d") == 1
     assert "[vc]hqdn3d=1.5:1.5:3:3,eq=brightness=0.02:contrast=1.05:saturation=1.05:gamma=1.12," \
-           "colortemperature=temperature=5000[vl]" in graph
+           "lutyuv=u=val-6:v=val+6[vl]" in graph
     assert graph.index("[vl]") < graph.index("split[zb0]")
     ass = (tmp_path / "o.ass").read_text(encoding="utf-8")
     styles = [ln for ln in ass.splitlines() if ln.startswith("Style:")]

@@ -108,10 +108,11 @@ def look_values(preset: str, strength: int, stats: dict[str, Any]) -> dict[str, 
     dark, flat = max(0.0, TARGET_LUMA - luma), max(0.0, TARGET_CONTRAST - con)
     bright = max(0.0, luma - 0.62)
     auto_w = 1.0 if preset == "auto" else 0.5
-    gamma = 1 + auto_w * s * min(0.4, dark * 1.5)
+    # a small base lift (visible polish even on well-lit footage) plus a correction proportional to the error
+    gamma = 1 + auto_w * s * (0.05 + min(0.35, dark * 2.0)) if bright == 0 else 1.0
     brightness = auto_w * s * (min(0.08, dark * 0.3) - min(0.06, bright * 0.4))
-    contrast = 1 + auto_w * s * min(0.25, flat * 1.5)
-    saturation = 1 + s * 0.08
+    contrast = 1 + auto_w * s * (0.04 + min(0.25, flat * 1.5))
+    saturation = 1 + s * 0.12
     if preset == "brighter":
         gamma, brightness, contrast = 1 + s * 0.30 + s * min(0.15, dark), s * 0.04, 1 + s * 0.05
     out: dict[str, Any] = {"eq": {"brightness": _clamp(brightness, -0.2, 0.2), "contrast": _clamp(contrast, 0.8, 1.4),

@@ -30,6 +30,12 @@ def _ass_color(hex_rgb: str, alpha: int = 0) -> str:
     return f"&H{alpha:02X}{b}{g}{r}".upper()
 
 
+def temperature_offset(kelvin: int) -> int:
+    """Colour temperature -> YUV chroma offset (8-bit levels): warmer (< 6500 K) moves V up and U down, cooler the
+    reverse; 250 K per level, at most 12 levels. Integer arithmetic in code (I-4)."""
+    return max(-12, min(12, round((6500 - kelvin) / 250)))
+
+
 # H-0048 caption_layout.position -> (ASS numpad alignment, MarginV) for every preset; None keeps the preset's.
 POSITIONS = {"top": (8, 260), "middle": (5, 0), "bottom": (2, 320)}
 
@@ -119,8 +125,9 @@ def build_command(tl: dict[str, Any], out: Path, ass_path: Path | None, preset: 
         chain = ["hqdn3d=1.5:1.5:3:3"] if lk.get("denoise") else []
         chain.append(f"eq=brightness={eq['brightness']}:contrast={eq['contrast']}:saturation={eq['saturation']}"
                      f":gamma={eq['gamma']}")
-        if lk.get("temperature_k"):
-            chain.append(f"colortemperature=temperature={lk['temperature_k']}")
+        if lk.get("temperature_k"):  # lutyuv chroma shift: colortemperature cost +10 s per 34 s preview (H-0048)
+            o = temperature_offset(lk["temperature_k"])
+            chain.append(f"lutyuv=u=val{-o:+d}:v=val{o:+d}")
         parts.append(f"[vc]{','.join(chain)}[vl]")
         vout = "vl"
     for i, z in enumerate(tl.get("zooms", [])):
