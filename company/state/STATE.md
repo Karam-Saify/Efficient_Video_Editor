@@ -2,7 +2,7 @@
 <!-- The Operator updates this at the end of every session (/close). Keep it under 60 lines.
      If a HALT line exists at the very top, ALL work stops until the Founder clears it. -->
 
-**Last updated:** 2026-11-28 21:15 UTC (mid-session snapshot) · **By:** Operator · **Session:** 4 (Studio build running on `proto/studio`)
+**Last updated:** 2026-11-29 (mid-session snapshot) · **By:** Operator · **Session:** 5 (Studio, sequential steps on `proto/studio`)
 
 **Work items live in `company/state/TRACKER.md`** (single source of truth; `python tools/tracker.py --check` runs in CI). This file is the session snapshot.
 
@@ -10,8 +10,8 @@
 **M0 → M1 in BUILD MODE** (ADR-0006, 2026-11-23 → review 2026-12-07). Two Founder exceptions allow parallel agents: ADR-0026 (level-up sprint) and **ADR-0027 (Studio prototype, ≤7 agents, branch `proto/studio`)**. The main tree is on `proto/studio` during the build.
 
 ## Now (running)
-- **Studio build (E15, T-050..T-064):** Founder spec `company/handoffs/STUDIO-founder-spec.md`, binding contract `company/handoffs/STUDIO-contract.md`. Running: H-0037 creative (UX + copy), H-0044 product (trend library), H-0038 backend, H-0040 look, H-0041 fx, H-0042 stills/logo, H-0043 ideas. Queued: H-0039 frontend (after H-0037), then integration 1→7 by the Operator, the assurance licence pass (T-059), the creative critique (T-060) and ONE final review (T-061)
-- **Level-up sprint (ADR-0026) was interrupted** ~20:39 UTC (the session ended mid-wave). Doc returns S-01..S-10, S-13, S-26, S-27, S-29 are on `t2/install-company-os` (`b21ad27`). S-16, S-19, S-20 and S-25 WIP are folded into H-0043, H-0042, H-0040 and H-0043. S-14, S-17, S-18 (rest), S-21, S-23, S-24, S-28 and S-30 are parked with WIP intact in `.claude/worktrees/` (T-063); `tools/labelstudio/` (S-14) is untracked in the main tree
+- **Studio = sequential steps, one agent at a time (Founder 2026-11-29; replaces the 7-agent fan-out, which lost its work uncommitted).** **Step 1 DONE** (H-0047): `make studio` → port 8000 (keep PRIVATE, no token yet). Upload → language → auto edit → preview (~8.5 s/37 s clip) → caption style → auto zoom → Remix → undo/redo → export 1080x1920 (51 s). Review PASS, fixes merged, 491 tests green. **Step 2 (awaiting Founder go):** Enhance lighting + caption overlap on burned-in text + Arabic style names + ffprobe-missing 500. Then 3 caption animations · 4 auto SFX · 5 background blur (Beta). Create tab deferred. Every agent commits+pushes per unit and before 80% budget.
+- Yesterday's uncommitted worktree WIP was salvaged as `wip:` commits and pushed (studio-4/6/7, sprint/16,19,20,23,24,25,30). Old briefs H-0037..H-0044 are superseded unless a step reuses them.
 
 ## Next (ordered)
 1. Integrate the Studio branches in order (H-0037 → H-0044 → H-0038 → H-0039 → H-0040 → H-0041 → H-0042 → H-0043); conflicts go back to the owning agent
