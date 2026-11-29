@@ -1,0 +1,27 @@
+{
+  "version": "0.1",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "target_duration_ms": 6000,
+  "sources": [
+    {
+      "id": "p1",
+      "path": "tests/fixtures/stills/media/landscape_64x36.png",
+      "duration_ms": 5000,
+      "kind": "image"
+    }
+  ],
+  "tracks": {
+    "video": [
+      {
+        "id": "c1",
+        "source": "p1",
+        "in_ms": 0,
+        "out_ms": 6000
+      }
+    ]
+  }
+}
