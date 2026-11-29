@@ -44,6 +44,8 @@ RENDER = {"preview": {"size": (540, 960), "preset": "ultrafast", "crf": 28},
 RENDER_GRAPH = 2  # bump when src/render's filter graph changes, so cached previews/exports are not reused (H-0047)
 REMIX_COUNT = 3
 _FILE = re.compile(r"^[0-9a-f]{16}\.mp4$")
+UPLOAD_PATH = "/api/projects"
+MULTIPART_SLACK = 1 << 16  # multipart headers and boundaries around the file part
 
 
 def data_root() -> Path:
@@ -90,6 +92,54 @@ def _dev_match(upload: Path, digest: str) -> Path | None:
     return None
 
 
+def _too_big() -> JSONResponse:
+    return JSONResponse({"error": {"code": "E_LIMIT", "message_key": "error.E_LIMIT",
+                                   "detail": f"the video is larger than {MAX_BYTES >> 20} MB"}}, status_code=413)
+
+
+class BodyLimit:
+    """Pure ASGI middleware: counts upload bytes while they stream in and answers 413 E_LIMIT as soon as
+    MAX_BYTES (+ multipart overhead) is passed, so Starlette never spools an oversized body to disk."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] != UPLOAD_PATH:
+            await self.app(scope, receive, send)
+            return
+        limit = MAX_BYTES + MULTIPART_SLACK
+        cl = dict(scope.get("headers") or []).get(b"content-length", b"")
+        if cl.isdigit() and int(cl) > limit:
+            await _too_big()(scope, receive, send)
+            return
+        seen, tripped = 0, False
+
+        async def recv() -> dict[str, Any]:
+            nonlocal seen, tripped
+            if tripped:
+                return {"type": "http.disconnect"}
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > limit:
+                    tripped = True
+                    return {"type": "http.disconnect"}
+            return msg
+
+        async def snd(msg: dict[str, Any]) -> None:
+            if not tripped:
+                await send(msg)
+
+        try:
+            await self.app(scope, recv, snd)
+        except Exception:
+            if not tripped:
+                raise
+        if tripped:
+            await _too_big()(scope, receive, send)
+
+
 def canonical(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -126,6 +176,14 @@ class Studio:
 
     # ---- create --------------------------------------------------------------------------------------------------
     def create(self, upload: Path, filename: str, spoken: str, ui: str) -> tuple[str, str]:
+        try:  # ffprobe before anything else: a long or unreadable upload never reaches ASR
+            dur_s = float(probe(upload)["duration"])
+        except (subprocess.CalledProcessError, KeyError, ValueError, TypeError):
+            upload.unlink(missing_ok=True)
+            raise ApiError(400, "E_MEDIA", "the upload is not a readable video") from None
+        if dur_s * 1000 > MAX_SOURCE_MS:
+            upload.unlink(missing_ok=True)
+            raise ApiError(400, "E_LIMIT", f"video is {dur_s:.0f} s; the limit is {MAX_SOURCE_MS // 1000} s")
         digest = _sha256(upload)
         pid = f"{digest[:12]}-{spoken}"
         d = data_root() / "projects" / pid
@@ -306,6 +364,7 @@ def create_app() -> FastAPI:
     st = Studio()
     api = FastAPI(title="Studio", docs_url=None, redoc_url=None)
     api.state.studio = st
+    api.add_middleware(BodyLimit)
 
     @api.exception_handler(ApiError)
     async def _api_err(_: Request, e: ApiError) -> JSONResponse:
@@ -321,7 +380,7 @@ def create_app() -> FastAPI:
     def index() -> FileResponse:
         return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-store"})
 
-    @api.post("/api/projects")
+    @api.post(UPLOAD_PATH)
     async def create(file: UploadFile = File(...), spoken_language: str = Form("auto"),  # noqa: B008
                      ui_language: str = Form("en")) -> dict[str, Any]:
         if spoken_language not in LANGS:
@@ -336,7 +395,7 @@ def create_app() -> FastAPI:
                 if size > MAX_BYTES:
                     f.close()
                     tmp.unlink()
-                    raise ApiError(400, "E_LIMIT", "the video is larger than 200 MB")
+                    raise ApiError(413, "E_LIMIT", f"the video is larger than {MAX_BYTES >> 20} MB")
                 f.write(chunk)
         pid, jid = st.create(tmp, file.filename or "upload.mp4", spoken_language, ui_language)
         return {"project_id": pid, "job_id": jid}

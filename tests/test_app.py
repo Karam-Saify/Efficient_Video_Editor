@@ -248,3 +248,31 @@ def test_invalid_json_body_and_broken_recipe_files_give_coded_errors(client: Tes
     with pytest.raises(OpError) as e:
         tools.apply_recipe({"sources": [{}]}, None, "B")  # type: ignore[arg-type]
     assert e.value.code == "E_RECIPE_INVALID"
+
+
+def test_upload_limit_is_enforced_while_streaming(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(server, "MAX_BYTES", 1000)
+    monkeypatch.setattr(server, "MULTIPART_SLACK", 0)
+    monkeypatch.setattr(server, "run_ingest", lambda *a: pytest.fail("ingest must not run"))
+    r = client.post("/api/projects", files={"file": ("a.mp4", b"\0" * 5000, "video/mp4")})
+    assert r.status_code == 413 and r.json()["error"]["code"] == "E_LIMIT"
+    b = "XyZb0und"
+    body = (f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.mp4\"\r\n"
+            f"Content-Type: video/mp4\r\n\r\n").encode() + b"\0" * 5000 + f"\r\n--{b}--\r\n".encode()
+    chunks = (body[i:i + 512] for i in range(0, len(body), 512))  # no Content-Length: chunked transfer
+    r = client.post("/api/projects", content=chunks, headers={"content-type": f"multipart/form-data; boundary={b}"})
+    assert r.status_code == 413 and r.json()["error"]["code"] == "E_LIMIT"
+    assert not list((server.data_root() / "incoming").glob("*.part"))
+
+
+def test_a_61_s_clip_is_rejected_by_ffprobe_before_ingest(client: TestClient, tmp_path: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    p = tmp_path / "long.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:size=32x32:rate=1:d=61",
+                    "-c:v", "libx264", "-preset", "ultrafast", str(p)], check=True)
+    monkeypatch.setattr(server, "run_ingest", lambda *a: pytest.fail("ingest must not run"))
+    r = client.post("/api/projects", files={"file": ("long.mp4", p.read_bytes(), "video/mp4")})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "E_LIMIT", r.text
+    r = client.post("/api/projects", files={"file": ("x.mp4", b"not a video", "video/mp4")})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "E_MEDIA", r.text
+    assert not list((server.data_root() / "incoming").glob("*.part"))
