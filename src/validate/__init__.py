@@ -22,6 +22,7 @@ Codes (rule numbers from brief H-0004 / ARCHITECTURE.md):
   E_DUPLICATE_ID    a source, clip or caption id is used twice
   E_EFFECT_TARGET   an effect `target` is not a video clip id
   E_EFFECT_BOUNDS   an effect window [at_ms, at_ms + duration_ms) ends after the timeline end (H-0025)
+  E_OVERLAY_BOUNDS  an overlay window is empty or ends after the timeline end (S-20; ids: E_DUPLICATE_ID)
   UNSUPPORTED_FIELD the field (or field value) is valid v0 but the renderer does not implement it, so it would
                     silently do nothing (H-0024 G2b). The list lives in src/capabilities.py (also the source of
                     docs/CAPABILITIES.md). Also raised for a caption `dir` that disagrees with the base
@@ -232,6 +233,12 @@ def semantic_issues(tl: dict[str, Any], base_dir: Path, allow_dev: bool = False)
         if eff["at_ms"] + eff["duration_ms"] > total:
             errs.append(Issue("E_EFFECT_BOUNDS", f"/tracks/effects/{i}", f"effect window [{eff['at_ms']}, "
                               f"{eff['at_ms'] + eff['duration_ms']}) ends after the timeline end ({total} ms)"))
+    ovs = tracks.get("overlays", [])  # S-20: text overlays, output time
+    errs += _duplicates(ovs, "/tracks/overlays")
+    for i, o in enumerate(ovs):
+        if not o["start_ms"] < o["end_ms"] <= total:
+            errs.append(Issue("E_OVERLAY_BOUNDS", f"/tracks/overlays/{i}", f"overlay '{o['id']}' window "
+                              f"[{o['start_ms']}, {o['end_ms']}) must be non-empty and end by {total} ms"))
     return errs
 
 

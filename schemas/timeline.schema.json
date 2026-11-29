@@ -92,6 +92,23 @@
             }
           }
         },
+        "overlays": {
+          "type": "array",
+          "description": "S-20: unspoken on-screen text in output time (src/edit/ops_overlay.py, src/render/overlay.py). Base direction is libass auto (Encoding -1), so there is no dir.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text", "start_ms", "end_ms", "position"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "text": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^{}\\\\\\u0000-\\u0009\\u000b-\\u001f]+$", "description": "No ASS override characters or control characters except newline." },
+              "start_ms": { "$ref": "#/$defs/ms" },
+              "end_ms": { "$ref": "#/$defs/ms" },
+              "position": { "enum": ["top", "upper_third", "center", "lower_third", "bottom"] },
+              "style": { "enum": ["title", "label", "badge"], "default": "title" }
+            }
+          }
+        },
         "audio": {
           "type": "array",
           "items": {
