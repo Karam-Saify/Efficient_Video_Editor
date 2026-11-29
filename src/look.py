@@ -19,7 +19,8 @@ from typing import Any
 
 from src.common import cache_dir, read_json, video_id, write_json
 
-ANALYSIS_VERSION = 1
+ANALYSIS_VERSION = 2  # v2 (H-0049): + band_luma
+BRIGHT_BAND = 0.62  # band mean luma at or above this gets dark text (contrast_colors)
 N_FRAMES = 8
 WORK_W = 270  # analysis width (px); frames are downscaled before any maths
 STATIC_SHARE = 0.75
@@ -67,8 +68,20 @@ def measure(path: Path) -> dict[str, Any]:
     static = edges.mean(axis=0) >= STATIC_SHARE if len(grays) > 1 else edges[0]
     hh = static.shape[0]
     bands = {b: round(float(static[round(a * hh):round(z * hh)].mean()), 4) for b, (a, z) in BANDS.items()}
+    sh = stack.shape[1]
+    band_luma = {b: round(float(stack[:, round(a * sh):round(z * sh)].mean()), 4) for b, (a, z) in BANDS.items()}
     return {"version": ANALYSIS_VERSION, "frames": [int(i) for i in idx][:len(grays)],
-            "mean_luma": round(float(stack.mean()), 4), "contrast": round(float(stack.std()), 4), "bands": bands}
+            "mean_luma": round(float(stack.mean()), 4), "contrast": round(float(stack.std()), 4), "bands": bands,
+            "band_luma": band_luma}
+
+
+def contrast_colors(band_luma: float) -> dict[str, Any]:
+    """Auto contrast (H-0049, ADR-0029): caption colours from the mean luma under the caption band. A bright band
+    (sky, white wall) gets near-black text on a white edge; anything else white text on a black edge. Code decides."""
+    v = round(float(band_luma), 4)
+    if v >= BRIGHT_BAND:
+        return {"band_luma": v, "text": "#111111", "outline": "#FFFFFF", "highlight": "#D00000"}
+    return {"band_luma": v, "text": "#FFFFFF", "outline": "#000000", "highlight": "#FFD400"}
 
 
 def analyze(path: Path) -> dict[str, Any]:

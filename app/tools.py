@@ -11,11 +11,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from src.captions import captions_from_words
 from src.edit import ops as edit_ops
 from src.edit.ops import MIN_GAP_CUT_MS, PAD_MS, EditContext, OpError, present_words, total_ms, word_pieces
-from src.look import BANDS, LOOK_PRESETS, analyze, look_values, pick_band
+from src.look import BANDS, LOOK_PRESETS, analyze, contrast_colors, look_values, pick_band
 from src.presets import CAPTION_PRESETS
 from src.recipes import FILLERS, RECIPES_DIR, RecipeError, _norm, compile_recipe, load_recipe
+from src.render.animate import ANIMATIONS
 
 Timeline = dict[str, Any]
 MAX_SHORT_MS = 60_000  # a Short is at most 60 s
@@ -84,7 +86,9 @@ def _stats(tl: Timeline, ctx: EditContext) -> dict[str, Any]:
         return per[0][0]
     return {"mean_luma": round(sum(st["mean_luma"] * ms for st, ms in per) / total, 4),
             "contrast": round(sum(st["contrast"] * ms for st, ms in per) / total, 4),
-            "bands": {b: round(sum(st["bands"][b] * ms for st, ms in per) / total, 4) for b in BANDS}}
+            "bands": {b: round(sum(st["bands"][b] * ms for st, ms in per) / total, 4) for b in BANDS},
+            **({"band_luma": {b: round(sum(st["band_luma"][b] * ms for st, ms in per) / total, 4) for b in BANDS}}
+               if all("band_luma" in st for st, _ in per) else {})}
 
 
 def set_look(tl: Timeline, ctx: EditContext, preset: str = "auto", strength: int = 60) -> Timeline:
@@ -103,11 +107,14 @@ def set_caption_position(tl: Timeline, ctx: EditContext, position: str = "auto")
     if not tl["tracks"].get("captions"):
         raise OpError("E_OP_NOTHING", "there are no captions to move")
     out = copy.deepcopy(tl)
+    st = _stats(tl, ctx)
     if position == "auto":
-        bands = _stats(tl, ctx)["bands"]
+        bands = st["bands"]
         out["caption_layout"] = {"position": pick_band(bands), "auto": True, "text_density": dict(bands)}
     else:
         out["caption_layout"] = {"position": position, "auto": False}
+    if "band_luma" in st:  # H-0049 auto contrast for the band the captions now sit in
+        out["caption_layout"]["contrast"] = contrast_colors(st["band_luma"][out["caption_layout"]["position"]])
     return out
 
 
@@ -135,6 +142,28 @@ def _auto_edit_note(p: dict[str, Any], a: Timeline, b: Timeline) -> dict[str, An
     if b.get("caption_layout", {}).get("auto"):
         return {"key": "note.auto_edit_pos", "vars": {**v, "position": b["caption_layout"]["position"]}}
     return {"key": "note.auto_edit", "vars": v}
+
+
+def set_caption_animation(tl: Timeline, ctx: EditContext, animation: str = "pop") -> Timeline:
+    """How captions enter (src/render/animate.py). Karaoke also writes each caption's ASR word times (computed by code
+    from the same words and clips the track was built from); captions whose text no longer matches keep none and get
+    a character-length split at render time. Undo restores the previous timeline as a whole (History)."""
+    caps = tl["tracks"].get("captions") or []
+    if not caps:
+        raise OpError("E_OP_NOTHING", "there are no captions to animate")
+    out = copy.deepcopy(tl)
+    out["caption_animation"] = {"type": animation}
+    if animation == "karaoke":
+        fresh = {c["id"]: c for c in captions_from_words(list(ctx.words), out["tracks"]["video"], ctx.source_id,
+                                                         words_out=True, **ctx.caption_opts)}
+        for c in out["tracks"]["captions"]:
+            f = fresh.get(c["id"])
+            if f and f["text"] == c["text"] and f["start_ms"] == c["start_ms"] and f["end_ms"] == c["end_ms"]:
+                c["words"] = f["words"]
+    else:
+        for c in out["tracks"]["captions"]:
+            c.pop("words", None)
+    return out
 
 
 def set_caption_style(tl: Timeline, ctx: EditContext, preset: str) -> Timeline:
@@ -207,6 +236,10 @@ STUDIO_OPS: dict[str, dict[str, Any]] = {
     "set_caption_position": {"fn": set_caption_position, "tool": "captions",
                              "params": {"position": {"type": "enum", "enum": ["auto", *BANDS], "default": "auto"}},
                              "explain": _position_note},
+    "set_caption_animation": {"fn": set_caption_animation, "tool": "captions",
+                              "params": {"animation": {"type": "enum", "enum": list(ANIMATIONS), "default": "pop"}},
+                              "explain": lambda p, a, b: {"key": "note.set_caption_animation", "vars": {
+                                  "anim": p["animation"], "count": len(b["tracks"]["captions"])}}},
     "set_caption_style": {"fn": set_caption_style, "tool": "captions",
                           "params": {"preset": {"type": "enum", "enum": list(CAPTION_PRESETS), "default": "clean"}},
                           "explain": lambda p, a, b: {"key": "note.set_caption_style", "vars": {
