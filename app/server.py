@@ -39,6 +39,7 @@ WEB = Path(__file__).resolve().parent / "web"
 MAX_BYTES = 200 << 20
 MAX_SOURCE_MS = 60_000
 LANGS = ("ar", "en", "auto")
+UI_LANGS = ("en", "ar")
 RENDER = {"preview": {"size": (540, 960), "preset": "ultrafast", "crf": 28},
           "export": {"size": (1080, 1920), "preset": "veryfast", "crf": 20}}
 RENDER_GRAPH = 2  # bump when src/render's filter graph changes, so cached previews/exports are not reused (H-0047)
@@ -385,6 +386,8 @@ def create_app() -> FastAPI:
                      ui_language: str = Form("en")) -> dict[str, Any]:
         if spoken_language not in LANGS:
             raise ApiError(400, "E_PARAM", f"spoken_language must be one of {', '.join(LANGS)}")
+        if ui_language not in UI_LANGS:
+            raise ApiError(400, "E_PARAM", f"ui_language must be one of {', '.join(UI_LANGS)}")
         tmp_dir = data_root() / "incoming"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         tmp = tmp_dir / f"{time.monotonic_ns()}.part"
@@ -397,6 +400,9 @@ def create_app() -> FastAPI:
                     tmp.unlink()
                     raise ApiError(413, "E_LIMIT", f"the video is larger than {MAX_BYTES >> 20} MB")
                 f.write(chunk)
+        if size == 0:
+            tmp.unlink()
+            raise ApiError(400, "E_PARAM", "the upload is empty")
         pid, jid = st.create(tmp, file.filename or "upload.mp4", spoken_language, ui_language)
         return {"project_id": pid, "job_id": jid}
 

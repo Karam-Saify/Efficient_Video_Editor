@@ -276,3 +276,14 @@ def test_a_61_s_clip_is_rejected_by_ffprobe_before_ingest(client: TestClient, tm
     r = client.post("/api/projects", files={"file": ("x.mp4", b"not a video", "video/mp4")})
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_MEDIA", r.text
     assert not list((server.data_root() / "incoming").glob("*.part"))
+
+
+def test_ui_language_is_allowlisted_and_empty_upload_rejected(client: TestClient, clip: Path) -> None:
+    for ui in ("<img src=x onerror=alert(1)>", "fr", ""):
+        r = client.post("/api/projects", files={"file": ("a.mp4", clip.read_bytes(), "video/mp4")},
+                        data={"ui_language": ui})
+        assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM", ui
+    r = client.post("/api/projects", files={"file": ("a.mp4", b"", "video/mp4")})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM"
+    assert "empty" in r.json()["error"]["detail"]
+    assert not list((server.data_root() / "incoming").glob("*.part"))
