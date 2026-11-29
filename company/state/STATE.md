@@ -18,7 +18,7 @@
 
 ## Next (ordered)
 1. **Step 3 PARTIAL, pushed (step3/captions, 592 tests green, previews 6.3–6.6 s).** Left: view the Arabic QA frames + write render_qa.json, phone screenshots, majority-script direction for mixed lines → DECIDED (ADR-0027 item 6): allow U+200E/U+200F direction marks in the caption font rules. **Resume:** check branches `step3/captions` and `step2b/access-editor` (read H-0049-return.md / H-0050-return.md in each worktree). Finish any WIP with one agent per worktree, caps as before
-2. Integrate into proto/studio: captions first, then 2b/3b → ONE assurance review for both
+2. **Step 2b/3b PARTIAL, pushed (step2b/access-editor 6ee6179): token + rate limit, consent, caption editor (edit_caption, human_verified) built + unit-tested; full suite not re-run; schema conflict expected with step3 (schema, capabilities.py, CAPABILITIES.md).** DECIDED for R3: cuts/auto edit must KEEP human_verified captions (warn if a cut removes one); rate limit per IP shares one bucket behind the Codespaces proxy (accept for pilot). Integrate into proto/studio: captions first, then 2b/3b → ONE assurance review for both
 3. Playwright `tests/ui/` + `make ui-test` (MCP 0.0.85 configured) → ASR robustness T-085 → creative sets Auto lighting strength T-072 → skill `acceptance-3clip` on available clips (T-086, honest partial)
 4. Write docs/MILESTONE_SUMMARY.md (Founder format, ADR-0029) and paste it to the Founder
 5. **Founder:** LABELS.csv + 2 Arabic clips · try the Studio (`make studio`, port 8000 PRIVATE) · review 51 Lebanese vocab entries · send Strategy v2 text + ACID field list · ANTHROPIC_API_KEY (T-062)
