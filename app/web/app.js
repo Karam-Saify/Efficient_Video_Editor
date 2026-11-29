@@ -19,6 +19,17 @@ const T = {
     "note.apply_recipe": "Remixed with {recipe}: {seconds} s",
     "note.undo": "Undid: {what}", "note.redo": "Redid: {what}", "note.generic": "Changed",
     "error.generic": "Something went wrong", "export.done": "Exported {width}×{height}, {mb} MB",
+    "tool.look": "Enhance lighting", "look.auto": "Auto", "look.brighter": "Brighter", "look.warm": "Warm",
+    "look.cool": "Cool", "look.strength": "Strength", "look.before": "Before", "look.after": "After",
+    "caption.style": "Style", "caption.position": "Position",
+    "position.auto": "Auto", "position.top": "Top", "position.middle": "Middle", "position.bottom": "Bottom",
+    "note.set_look": "Lighting {look} {strength}%: mid-tones {gamma}, contrast {contrast}, because {why}",
+    "note.set_caption_position": "Captions moved to the {position}: {why}",
+    "note.auto_edit_pos": "Cut fillers and pauses: {removed_s} s removed, now {seconds} s; captions at the {position}",
+    "why.dark": "the clip is dark", "why.flat": "the clip looks flat", "why.bright": "the clip is too bright",
+    "why.ok": "the light was already good (light polish)", "why.brighter": "you asked for brighter",
+    "why.warm": "you asked for a warmer look", "why.cool": "you asked for a cooler look",
+    "why.pos_auto": "it has the least text already in the video", "why.pos_manual": "you chose it",
   },
   ar: {
     "app.title": "الاستوديو", "dev_only": "مقطع للتطوير فقط", "start.title": "اصنع فيديو قصيرًا",
@@ -37,6 +48,21 @@ const T = {
     "note.apply_recipe": "ريمكس بوصفة {recipe}: {seconds} ث",
     "note.undo": "تم التراجع: {what}", "note.redo": "تمت الإعادة: {what}", "note.generic": "تم التغيير",
     "error.generic": "حدث خطأ", "export.done": "تم التصدير {width}×{height}، {mb} ميغابايت",
+    "tool.look": "تحسين الإضاءة", "look.auto": "تلقائي", "look.brighter": "أكثر سطوعًا", "look.warm": "دافئ",
+    "look.cool": "بارد", "look.strength": "القوة", "look.before": "قبل", "look.after": "بعد",
+    "caption.style": "النمط", "caption.position": "الموضع",
+    "position.auto": "تلقائي", "position.top": "أعلى", "position.middle": "وسط", "position.bottom": "أسفل",
+    "note.set_look": "الإضاءة {look} {strength}٪: الدرجات المتوسطة {gamma}، التباين {contrast}، لأن {why}",
+    "note.set_caption_position": "نُقلت الترجمة إلى {position}: {why}",
+    "note.auto_edit_pos": "حذف الحشو والتوقفات: أُزيل {removed_s} ث، المدة الآن {seconds} ث؛ الترجمة في {position}",
+    "why.dark": "المقطع مظلم", "why.flat": "المقطع باهت", "why.bright": "المقطع ساطع جدًا",
+    "why.ok": "الإضاءة جيدة أصلًا (تحسين خفيف)", "why.brighter": "طلبت سطوعًا أكثر",
+    "why.warm": "طلبت مظهرًا أدفأ", "why.cool": "طلبت مظهرًا أبرد",
+    "why.pos_auto": "فيه أقل نص موجود أصلًا في الفيديو", "why.pos_manual": "أنت اخترته",
+    "recipe.R01": "نصيحة واحدة", "recipe.R02": "عرض منتج", "recipe.R03": "شهادة عميل", "recipe.R04": "قبل وبعد",
+    "recipe.R05": "قائمة أشياء", "recipe.R06": "ترويج لعرض أو فعالية", "recipe.R07": "خلف الكواليس",
+    "recipe.R08": "إجابة سؤال شائع", "recipe.R09": "قصة بمطلع جذّاب", "recipe.R10": "على طريقة الترند",
+    "recipe.R12": "ثنائي اللغة عربي/إنجليزي", "recipe.photos_to_video": "من الصور إلى فيديو",
   },
 };
 
@@ -44,12 +70,16 @@ const $ = (id) => document.getElementById(id);
 const S = { ui: "en", pid: null, project: null, busy: false };
 try { S.ui = localStorage.getItem("studio.ui") || ((navigator.language || "").startsWith("ar") ? "ar" : "en"); } catch (_) { /* storage blocked */ }
 
+const LABELLED = new Set(["preset", "intensity", "look", "position", "recipe"]);
+// A named thing (caption style, recipe, look...) in the UI language; EN only if that language has no name for it.
+function label(kind, id, fallback) { return T[S.ui][`${kind}.${id}`] ?? T.en[`${kind}.${id}`] ?? fallback ?? id; }
+
 function t(key, vars) {
   let s = T[S.ui][key] ?? T.en[key] ?? T[S.ui]["note.generic"];
   for (const [k, v] of Object.entries(vars || {})) {
     let val = v;
     if (v && typeof v === "object" && v.key) val = t(v.key, v.vars);
-    else if (k === "preset" || k === "intensity") val = T[S.ui][`${k}.${v}`] ?? v;
+    else if (LABELLED.has(k)) val = label(k, v);
     if (S.ui === "ar" && /[A-Za-z]/.test(String(val))) val = `\u2068${val}\u2069`;  // FSI..PDI: Latin stays put in RTL
     s = s.replaceAll(`{${k}}`, val);
   }
@@ -111,6 +141,8 @@ function renderProject(p) {
     return li;
   }));
   ol.start = 0;
+  $("compare").hidden = !p.before;
+  if (!p.before) S.compare = "after";
 }
 
 async function showPreview(p, jid) {
@@ -118,6 +150,75 @@ async function showPreview(p, jid) {
   const id = jid || p.preview.job_id || (await api("POST", `/api/projects/${p.id}/preview`)).job_id;
   const res = await poll(id, "job.preview");
   loadVideo(res.url);
+}
+
+// Before/after: "before" is the same edit without its look, rendered by the same path (usually already cached).
+async function showCompare(which) {
+  const p = S.project;
+  S.compare = which;
+  $("cmp-before").classList.toggle("on", which === "before");
+  $("cmp-after").classList.toggle("on", which === "after");
+  if (which === "after" || !p.before) { await showPreview(p); return; }
+  if (p.before.url) { loadVideo(p.before.url); return; }
+  const id = p.before.job_id || (await api("POST", `/api/projects/${p.id}/preview?variant=before`)).job_id;
+  loadVideo((await poll(id, "job.preview")).url);
+}
+
+function lookCard() {
+  const box = $("options");
+  const lk = (S.project.summary && S.project.summary.look) || { preset: "auto", strength: 60 };
+  const wrap = document.createElement("div");
+  wrap.className = "card look";
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  const slider = document.createElement("input");
+  slider.type = "range"; slider.min = "0"; slider.max = "100"; slider.step = "5"; slider.value = String(lk.strength);
+  slider.id = "look-strength"; slider.setAttribute("aria-label", t("look.strength"));
+  const val = document.createElement("output");
+  val.textContent = `${slider.value}%`;
+  let preset = lk.preset;
+  ["auto", "brighter", "warm", "cool"].forEach((id) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label("look", id); b.className = id === preset ? "on" : "";
+    b.addEventListener("click", () => { preset = id; doOp("set_look", { preset, strength: Number(slider.value) }); });
+    chips.append(b);
+  });
+  slider.addEventListener("input", () => { val.textContent = `${slider.value}%`; });
+  slider.addEventListener("change", () => doOp("set_look", { preset, strength: Number(slider.value) }));
+  const row = document.createElement("label");
+  row.className = "slider";
+  const lab = document.createElement("span");
+  lab.textContent = t("look.strength");
+  row.append(lab, slider, val);
+  wrap.append(chips, row);
+  box.replaceChildren(wrap);
+  box.hidden = false;
+}
+
+function captionCard() {
+  const mk = (title, items) => {
+    const sec = document.createElement("div");
+    const h = document.createElement("p");
+    h.className = "muted"; h.textContent = title;
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    items.forEach(([text, on, fn]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.className = on ? "on" : ""; b.addEventListener("click", fn);
+      chips.append(b);
+    });
+    sec.append(h, chips);
+    return sec;
+  };
+  const s = S.project.summary || {};
+  const pos = s.caption_layout ? (s.caption_layout.auto ? "auto" : s.caption_layout.position) : null;
+  const box = $("options");
+  box.replaceChildren(
+    mk(t("caption.style"), ["clean", "bold_box", "hook"].map((id) =>
+      [label("preset", id), s.caption_style === id, () => doOp("set_caption_style", { preset: id })])),
+    mk(t("caption.position"), ["auto", "top", "middle", "bottom"].map((id) =>
+      [label("position", id), pos === id, () => doOp("set_caption_position", { position: id })])));
+  box.hidden = false;
 }
 
 function loadVideo(url) {
@@ -135,6 +236,8 @@ async function run(fn) {
 function note(n) { S.lastNote = n; $("note").textContent = t(n.key, n.vars); }
 
 async function afterChange(r) {
+  S.compare = "after";
+  $("cmp-before").classList.remove("on"); $("cmp-after").classList.add("on");
   note(r.note);
   renderProject(r.project);
   await showPreview(r.project, r.job_id);
@@ -191,15 +294,17 @@ function wire() {
   $("file").addEventListener("change", () => { $("filename").textContent = $("file").files[0]?.name || ""; $("go").disabled = !$("file").files[0]; });
   $("go").addEventListener("click", upload);
   document.querySelector('[data-tool="auto_edit"]').addEventListener("click", () => doOp("auto_edit"));
-  document.querySelector('[data-tool="captions"]').addEventListener("click", () =>
-    options(["clean", "bold_box", "hook"].map((id) => [t(`preset.${id}`), () => doOp("set_caption_style", { preset: id })])));
+  document.querySelector('[data-tool="captions"]').addEventListener("click", captionCard);
+  document.querySelector('[data-tool="look"]').addEventListener("click", lookCard);
+  $("cmp-before").addEventListener("click", () => run(() => showCompare("before")));
+  $("cmp-after").addEventListener("click", () => run(() => showCompare("after")));
   document.querySelector('[data-tool="zoom"]').addEventListener("click", () =>
-    options(["low", "medium", "high"].map((id) => [t(`intensity.${id}`), () => doOp("auto_zoom", { intensity: id })])));
+    options(["low", "medium", "high"].map((id) => [label("intensity", id), () => doOp("auto_zoom", { intensity: id })])));
   document.querySelector('[data-tool="remix"]').addEventListener("click", () => run(async () => {
     $("status").textContent = t("remix.loading");
     const rows = await api("GET", `/api/projects/${S.pid}/remix`);
     $("status").textContent = rows.length ? "" : t("remix.none");
-    options(rows.map((r) => [`${r.title} · ${r.seconds}s`, () => doOp("apply_recipe", { recipe: r.recipe })]));
+    options(rows.map((r) => [`${label("recipe", r.recipe, r.title)} · ${r.seconds}s`, () => doOp("apply_recipe", { recipe: r.recipe })]));
   }));
   $("undo").addEventListener("click", () => run(async () => afterChange(await api("POST", `/api/projects/${S.pid}/undo`))));
   $("redo").addEventListener("click", () => run(async () => afterChange(await api("POST", `/api/projects/${S.pid}/redo`))));

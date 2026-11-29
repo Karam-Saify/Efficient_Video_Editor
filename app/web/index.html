@@ -35,12 +35,17 @@
       <video id="video" playsinline controls muted loop></video>
       <div id="busy" class="busy" hidden></div>
     </div>
+    <div id="compare" class="compare" hidden>
+      <button type="button" id="cmp-before" data-t="look.before">Before</button>
+      <button type="button" id="cmp-after" class="on" data-t="look.after">After</button>
+    </div>
     <div class="progress" aria-hidden="true"><div id="bar"></div></div>
     <p id="status" class="muted" aria-live="polite"></p>
     <p id="note" class="note" aria-live="polite"></p>
     <nav class="tools" aria-label="Tools">
       <button type="button" class="tool" data-tool="auto_edit" data-t="tool.auto_edit">Auto edit</button>
       <button type="button" class="tool" data-tool="captions" data-t="tool.captions">Captions</button>
+      <button type="button" class="tool" data-tool="look" data-t="tool.look">Enhance lighting</button>
       <button type="button" class="tool" data-tool="zoom" data-t="tool.zoom">Auto zoom</button>
       <button type="button" class="tool" data-tool="remix" data-t="tool.remix">Remix</button>
       <button type="button" class="tool" id="undo" data-t="tool.undo">Undo</button>

@@ -19,7 +19,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import server  # noqa: E402
-from app.tools import STUDIO_OPS, auto_edit, auto_zoom, check_params, removable_silence_ms  # noqa: E402
+from app.tools import STUDIO_OPS, auto_edit, auto_zoom, check_params, recipe_ids, removable_silence_ms  # noqa: E402
 from src.common import ROOT, probe  # noqa: E402
 from src.edit.history import History  # noqa: E402
 from src.edit.ops import EditContext, OpError, total_ms  # noqa: E402
@@ -131,7 +131,8 @@ def test_check_params_rejects_unknown_op_param_and_enum() -> None:
     with pytest.raises(OpError, match="E_OP_PARAM"):
         check_params("auto_edit", {"x": 1})
     assert check_params("auto_zoom", {}) == {"intensity": "medium"}
-    assert set(STUDIO_OPS) == {"auto_edit", "set_caption_style", "auto_zoom", "apply_recipe"}
+    assert set(STUDIO_OPS) == {"auto_edit", "set_caption_style", "auto_zoom", "apply_recipe", "set_look",
+                               "set_caption_position"}
 
 
 # ---- HTTP flow ------------------------------------------------------------------------------------------------
@@ -152,7 +153,8 @@ def test_full_flow_upload_ops_undo_redo_export(client: TestClient, clip: Path) -
         return r.json()
 
     a = op("auto_edit")
-    assert a["note"]["key"] == "note.auto_edit" and a["note"]["vars"]["removed_s"] > 3
+    assert a["note"]["key"] in ("note.auto_edit", "note.auto_edit_pos") and a["note"]["vars"]["removed_s"] > 3
+    assert a["project"]["summary"]["caption_layout"]["auto"] is True  # H-0048: Auto band runs after auto edit
     pv = _wait(client, a["job_id"])["result"]
     assert (pv["width"], pv["height"]) == (540, 960)
     assert client.get(pv["url"]).status_code == 200
@@ -317,9 +319,103 @@ def test_render_progress_drains_a_large_stderr_without_deadlock() -> None:
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_ar_notes_wrap_latin_tokens_in_bidi_isolates() -> None:
     js = (ROOT / "app" / "web" / "app.js").read_text(encoding="utf-8")
-    fn = js[js.index("function t(key, vars)"):]
-    fn = fn[:fn.index("\n}\n") + 3]
+    fn = js[js.index("const LABELLED"):]  # t() and its label helpers (H-0048)
+    fn = fn[:fn.index("\n}\n", fn.index("function t(key, vars)")) + 3]
     prog = ("const S={ui:'ar'};const T={ar:{'k':'اللغة {language}، {words}'},en:{}};\n" + fn
             + "\nprocess.stdout.write(t('k',{language:'en',words:12}));")
     out = subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True).stdout
     assert out == "اللغة ⁨en⁩، 12"
+
+
+# ---- H-0048: enhance lighting, caption position, AR labels, ffprobe missing -------------------------------------
+def _upload(client: TestClient, clip: Path) -> str:
+    with clip.open("rb") as f:
+        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")},
+                        data={"spoken_language": "en", "ui_language": "en"})
+    assert r.status_code == 200, r.text
+    _wait(client, r.json()["job_id"])
+    return r.json()["project_id"]
+
+
+def test_set_look_is_an_undoable_op_with_a_before_variant(client: TestClient, clip: Path) -> None:
+    pid = _upload(client, clip)
+    r = client.post(f"/api/projects/{pid}/ops", json={"op": "set_look", "params": {"preset": "warm", "strength": 80}})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    lk = body["project"]["summary"]["look"]
+    assert lk["preset"] == "warm" and lk["strength"] == 80 and lk["temperature_k"] < 6500 and lk["denoise"]
+    assert body["note"]["key"] == "note.set_look" and body["note"]["vars"]["why"]["key"] == "why.warm"
+    pv = _wait(client, body["job_id"])["result"]
+    assert (pv["width"], pv["height"]) == (540, 960)
+    before = client.get(f"/api/projects/{pid}").json()["before"]
+    assert before["status"] == "ready"  # the head without look == v0: its preview is the import preview
+    assert before["url"] != pv["url"]
+    assert client.post(f"/api/projects/{pid}/preview?variant=before").status_code == 200
+    assert client.post(f"/api/projects/{pid}/preview?variant=x").json()["error"]["code"] == "E_PARAM"
+    again = client.post(f"/api/projects/{pid}/ops", json={"op": "set_look", "params": {"preset": "auto"}}).json()
+    assert again["project"]["summary"]["look"]["strength"] == 60  # default
+    u = client.post(f"/api/projects/{pid}/undo").json()
+    assert u["project"]["summary"]["look"]["preset"] == "warm"
+    u = client.post(f"/api/projects/{pid}/undo").json()
+    assert u["project"]["summary"]["look"] is None and u["project"]["before"] is None
+    for bad in (101, -1, "50", True, 50.0):
+        r = client.post(f"/api/projects/{pid}/ops", json={"op": "set_look", "params": {"strength": bad}})
+        assert r.status_code == 400 and r.json()["error"]["code"] == "E_OP_PARAM", bad
+
+
+def test_caption_position_op_manual_and_auto(client: TestClient, clip: Path) -> None:
+    pid = _upload(client, clip)
+
+    def pos(p: str) -> dict[str, Any]:
+        r = client.post(f"/api/projects/{pid}/ops", json={"op": "set_caption_position", "params": {"position": p}})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    top = pos("top")
+    assert top["project"]["summary"]["caption_layout"] == {"position": "top", "auto": False}
+    assert top["note"]["vars"] == {"position": "top", "why": {"key": "why.pos_manual", "vars": {}}}
+    auto = pos("auto")["project"]["summary"]["caption_layout"]
+    assert auto["auto"] is True and auto["position"] in ("top", "middle", "bottom")
+    assert set(auto["text_density"]) == {"top", "middle", "bottom"}
+    r = client.post(f"/api/projects/{pid}/ops", json={"op": "set_caption_position", "params": {"position": "left"}})
+    assert r.json()["error"]["code"] == "E_OP_PARAM"
+
+
+def test_dev_clip_with_burned_in_text_gets_captions_off_the_text() -> None:
+    """quarantine/dev/Download (5).mp4 has a price tag burned in at 66-83 % height (H-0047 review note)."""
+    from src.look import measure, pick_band
+
+    p = ROOT / "quarantine" / "dev" / "Download (5).mp4"
+    if not p.is_file():
+        pytest.skip("dev clip not present (ADR-0006 internal only)")
+    m = measure(p)
+    assert m["bands"]["bottom"] > m["bands"]["top"] and pick_band(m["bands"]) != "bottom"
+
+
+def test_upload_without_ffprobe_is_a_coded_error(client: TestClient, clip: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    def missing(_: Path) -> dict[str, Any]:
+        raise FileNotFoundError("ffprobe")
+
+    monkeypatch.setattr(server, "probe", missing)
+    with clip.open("rb") as f:
+        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "E_TOOL_MISSING"
+
+
+def test_every_ui_label_has_an_arabic_string() -> None:
+    """Caption styles, recipe titles, look presets, positions, every op note and reason exist in T.ar (H-0048)."""
+    import re
+
+    from src.look import BANDS, LOOK_PRESETS
+    from src.presets import CAPTION_PRESETS
+
+    js = (ROOT / "app" / "web" / "app.js").read_text(encoding="utf-8")
+    ar = js[js.index("  ar: {"):]
+    keys = set(re.findall(r'"([a-z_]+\.[A-Za-z0-9_]+)":', ar))
+    need = {f"preset.{p}" for p in CAPTION_PRESETS} | {f"look.{p}" for p in LOOK_PRESETS}
+    need |= {f"position.{b}" for b in [*BANDS, "auto"]} | {f"recipe.{r}" for r in recipe_ids()}
+    need |= {f"why.{w}" for w in ("dark", "flat", "bright", "ok", "brighter", "warm", "cool", "pos_auto",
+                                  "pos_manual")}
+    need |= {f"note.{op}" for op in STUDIO_OPS} | {"note.auto_edit_pos", "tool.look", "look.before", "look.after"}
+    assert need - keys == set()

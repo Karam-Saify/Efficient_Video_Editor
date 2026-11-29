@@ -179,6 +179,9 @@ class Studio:
     def create(self, upload: Path, filename: str, spoken: str, ui: str) -> tuple[str, str]:
         try:  # ffprobe before anything else: a long or unreadable upload never reaches ASR
             dur_s = float(probe(upload)["duration"])
+        except FileNotFoundError:  # ffprobe itself is not installed (H-0047 review residual)
+            upload.unlink(missing_ok=True)
+            raise ApiError(503, "E_TOOL_MISSING", "ffprobe is not installed on the server") from None
         except (subprocess.CalledProcessError, KeyError, ValueError, TypeError):
             upload.unlink(missing_ok=True)
             raise ApiError(400, "E_MEDIA", "the upload is not a readable video") from None
@@ -279,10 +282,18 @@ class Studio:
     def render_path(self, pid: str, kind: str, key: str) -> Path:
         return cache_dir(self.meta(pid)["video_id"]) / "studio" / kind / f"{key}.mp4"
 
-    def queue_render(self, pid: str, kind: str) -> str | None:
+    @staticmethod
+    def variant(tl: dict[str, Any], which: str | None) -> dict[str, Any]:
+        """`before` = the head without its look (the before/after toggle); same render path, so usually cached."""
+        if which == "before":
+            return {k: v for k, v in tl.items() if k != "look"}
+        return tl
+
+    def queue_render(self, pid: str, kind: str, which: str | None = None) -> str | None:
         from src.render import render
 
         _, tl = self.hist(pid).head()
+        tl = self.variant(tl, which)
         key = self.render_key(tl, kind)
         out = self.render_path(pid, kind, key)
         dev = self.meta(pid)["dev_only"]
@@ -346,6 +357,13 @@ class Studio:
         status = "ready" if out.is_file() else ("rendering" if jid else "stale")
         effects = tl["tracks"].get("effects", [])
         caps = tl["tracks"].get("captions", [])
+        before = None
+        if "look" in tl:
+            bkey = self.render_key(self.variant(tl, "before"), "preview")
+            bready = self.render_path(pid, "preview", bkey).is_file()
+            bjid = self.render_jobs.get(bkey)
+            before = {"status": "ready" if bready else ("rendering" if bjid else "stale"), "job_id": bjid,
+                      "url": f"/api/projects/{pid}/files/preview/{bkey}.mp4" if bready else None}
         return {
             "id": pid, "status": "ready", "dev_only": m["dev_only"], "language": m["language"],
             "filename": m["filename"], "source": m["source"], "head": n,
@@ -353,10 +371,12 @@ class Studio:
             "versions": [{"n": v, "note": self.note(pid, v)} for v in h.versions()],
             "preview": {"status": status, "url": f"/api/projects/{pid}/files/preview/{key}.mp4" if status == "ready"
                         else None, "job_id": jid},
+            "before": before,
             "summary": {"duration_ms": total_ms(tl),
                         "clips": [{k: c[k] for k in ("id", "in_ms", "out_ms")} for c in tl["tracks"]["video"]],
                         "captions": len(caps), "caption_style": caps[0].get("style", "clean") if caps else None,
                         "zooms": [e["at_ms"] for e in effects if e.get("type") == "zoom"],
+                        "look": tl.get("look"), "caption_layout": tl.get("caption_layout"),
                         "recipe": tl.get("provenance", {}).get("recipe", {}).get("id")},
         }
 
@@ -429,8 +449,10 @@ def create_app() -> FastAPI:
         return st.step(pid, "redo")
 
     @api.post("/api/projects/{pid}/preview")
-    def preview(pid: str) -> dict[str, Any]:
-        return {"job_id": st.queue_render(pid, "preview")}
+    def preview(pid: str, variant: str = "") -> dict[str, Any]:
+        if variant not in ("", "before"):
+            raise ApiError(400, "E_PARAM", "variant must be empty or 'before'")
+        return {"job_id": st.queue_render(pid, "preview", variant or None)}
 
     @api.post("/api/projects/{pid}/export")
     def export(pid: str) -> dict[str, Any]:

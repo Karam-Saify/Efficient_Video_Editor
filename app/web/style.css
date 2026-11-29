@@ -41,3 +41,15 @@ button:disabled { opacity: .45; cursor: default; }
 .link { display: inline-flex; align-items: center; text-decoration: none; }
 .versions { color: var(--muted); font-size: 13px; padding-inline-start: 20px; }
 .versions li.head { color: var(--fg); }
+.options > div { width: 100%; }
+.options .card { margin-top: 0; padding: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button.on { border-color: var(--accent); color: var(--accent); }
+.slider { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px; }
+.slider input { flex: 1; accent-color: var(--accent); min-height: 44px; }
+.slider output { min-width: 3.5em; text-align: end; font-variant-numeric: tabular-nums; }
+.compare { display: flex; justify-content: center; gap: 0; margin-top: 8px; }
+.compare button { border-radius: 0; min-width: 88px; }
+.compare button:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+.compare button:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
+.compare button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }

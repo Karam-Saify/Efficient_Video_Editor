@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import copy
 import json
+from pathlib import Path
 from typing import Any
 
 from src.edit import ops as edit_ops
 from src.edit.ops import MIN_GAP_CUT_MS, PAD_MS, EditContext, OpError, present_words, total_ms, word_pieces
+from src.look import BANDS, LOOK_PRESETS, analyze, look_values, pick_band
 from src.presets import CAPTION_PRESETS
 from src.recipes import FILLERS, RECIPES_DIR, RecipeError, _norm, compile_recipe, load_recipe
 
@@ -56,7 +58,70 @@ def auto_edit(tl: Timeline, ctx: EditContext) -> Timeline:
         out = edit_ops.set_duration(out, ctx, target)
     if out is tl:
         raise OpError("E_OP_NOTHING", "no filler words or silence to cut")
+    if out["tracks"].get("captions"):  # H-0048: captions go to the band with the least burned-in text
+        try:
+            out = set_caption_position(out, ctx, "auto")
+        except OpError:
+            pass  # an undecodable source keeps the preset positions; the cut itself still stands
     return out
+
+
+def _stats(tl: Timeline, ctx: EditContext) -> dict[str, Any]:
+    """Frame analysis of the first source (src/look.py), cached per source content hash."""
+    try:
+        return analyze(Path(ctx.base_dir or Path.cwd()) / tl["sources"][0]["path"])
+    except (OSError, ValueError) as e:
+        raise OpError("E_OP_ANALYZE", f"the video frames could not be analysed: {e}") from None
+
+
+def set_look(tl: Timeline, ctx: EditContext, preset: str = "auto", strength: int = 60) -> Timeline:
+    """Enhance lighting: eq (+ colour temperature) values from the measured source stats, computed by code."""
+    st = _stats(tl, ctx)
+    v = look_values(preset, strength, st)
+    out = copy.deepcopy(tl)
+    out["look"] = {"preset": preset, "strength": strength, "eq": v["eq"], "denoise": v["denoise"],
+                   **({"temperature_k": v["temperature_k"]} if "temperature_k" in v else {}),
+                   "measured": {"mean_luma": st["mean_luma"], "contrast": st["contrast"]}}
+    return out
+
+
+def set_caption_position(tl: Timeline, ctx: EditContext, position: str = "auto") -> Timeline:
+    """Caption band: top / middle / bottom, or auto = the band with the least burned-in text (src/look.py)."""
+    if not tl["tracks"].get("captions"):
+        raise OpError("E_OP_NOTHING", "there are no captions to move")
+    out = copy.deepcopy(tl)
+    if position == "auto":
+        bands = _stats(tl, ctx)["bands"]
+        out["caption_layout"] = {"position": pick_band(bands), "auto": True, "text_density": dict(bands)}
+    else:
+        out["caption_layout"] = {"position": position, "auto": False}
+    return out
+
+
+def _pct(x: float) -> str:
+    return f"{round((x - 1) * 100):+d}%"
+
+
+def _look_note(p: dict[str, Any], a: Timeline, b: Timeline) -> dict[str, Any]:
+    lk = b["look"]
+    why = look_values(lk["preset"], lk["strength"], lk["measured"])["why"]
+    return {"key": "note.set_look", "vars": {"look": lk["preset"], "strength": lk["strength"],
+                                             "gamma": _pct(lk["eq"]["gamma"]), "contrast": _pct(lk["eq"]["contrast"]),
+                                             "why": {"key": f"why.{why}", "vars": {}}}}
+
+
+def _position_note(p: dict[str, Any], a: Timeline, b: Timeline) -> dict[str, Any]:
+    lay = b["caption_layout"]
+    return {"key": "note.set_caption_position", "vars": {
+        "position": lay["position"], "why": {"key": "why.pos_auto" if lay.get("auto") else "why.pos_manual",
+                                             "vars": {}}}}
+
+
+def _auto_edit_note(p: dict[str, Any], a: Timeline, b: Timeline) -> dict[str, Any]:
+    v: dict[str, Any] = {"seconds": _s(total_ms(b)), "removed_s": _s(total_ms(a) - total_ms(b))}
+    if b.get("caption_layout", {}).get("auto"):
+        return {"key": "note.auto_edit_pos", "vars": {**v, "position": b["caption_layout"]["position"]}}
+    return {"key": "note.auto_edit", "vars": v}
 
 
 def set_caption_style(tl: Timeline, ctx: EditContext, preset: str) -> Timeline:
@@ -121,9 +186,14 @@ def _zooms(tl: Timeline) -> int:
 
 
 STUDIO_OPS: dict[str, dict[str, Any]] = {
-    "auto_edit": {"fn": auto_edit, "tool": "edit", "params": {},
-                  "explain": lambda p, a, b: {"key": "note.auto_edit", "vars": {
-                      "seconds": _s(total_ms(b)), "removed_s": _s(total_ms(a) - total_ms(b))}}},
+    "auto_edit": {"fn": auto_edit, "tool": "edit", "params": {}, "explain": _auto_edit_note},
+    "set_look": {"fn": set_look, "tool": "look",
+                 "params": {"preset": {"type": "enum", "enum": list(LOOK_PRESETS), "default": "auto"},
+                            "strength": {"type": "int", "min": 0, "max": 100, "default": 60}},
+                 "explain": _look_note},
+    "set_caption_position": {"fn": set_caption_position, "tool": "captions",
+                             "params": {"position": {"type": "enum", "enum": ["auto", *BANDS], "default": "auto"}},
+                             "explain": _position_note},
     "set_caption_style": {"fn": set_caption_style, "tool": "captions",
                           "params": {"preset": {"type": "enum", "enum": list(CAPTION_PRESETS), "default": "clean"}},
                           "explain": lambda p, a, b: {"key": "note.set_caption_style", "vars": {
@@ -154,6 +224,8 @@ def check_params(name: str, params: dict[str, Any]) -> dict[str, Any]:
         allowed = s["enum"]() if callable(s.get("enum")) else s.get("enum", [])
         if s["type"] == "enum" and (not isinstance(v, str) or v not in allowed):
             raise OpError("E_OP_PARAM", f"{k} must be one of {', '.join(allowed)}")
+        if s["type"] == "int" and (type(v) is not int or not s["min"] <= v <= s["max"]):
+            raise OpError("E_OP_PARAM", f"{k} must be an integer from {s['min']} to {s['max']}")
         if s["type"] == "string" and not isinstance(v, str):
             raise OpError("E_OP_PARAM", f"{k} must be a string")
         out[k] = v
