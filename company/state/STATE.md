@@ -17,7 +17,7 @@
 - Tooling: Playwright MCP 0.0.85 in .mcp.json (Chromium headless installed; tools load next session); skills acceptance-3clip, render-qa, daily
 
 ## Next (ordered)
-1. **Resume:** check branches `step3/captions` and `step2b/access-editor` (read H-0049-return.md / H-0050-return.md in each worktree). Finish any WIP with one agent per worktree, caps as before
+1. **Step 3 PARTIAL, pushed (step3/captions, 592 tests green, previews 6.3–6.6 s).** Left: view the Arabic QA frames + write render_qa.json, phone screenshots, majority-script direction for mixed lines → DECIDED (ADR-0027 item 6): allow U+200E/U+200F direction marks in the caption font rules. **Resume:** check branches `step3/captions` and `step2b/access-editor` (read H-0049-return.md / H-0050-return.md in each worktree). Finish any WIP with one agent per worktree, caps as before
 2. Integrate into proto/studio: captions first, then 2b/3b → ONE assurance review for both
 3. Playwright `tests/ui/` + `make ui-test` (MCP 0.0.85 configured) → ASR robustness T-085 → creative sets Auto lighting strength T-072 → skill `acceptance-3clip` on available clips (T-086, honest partial)
 4. Write docs/MILESTONE_SUMMARY.md (Founder format, ADR-0029) and paste it to the Founder
