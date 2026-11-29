@@ -1,1 +1,57 @@
-<!doctype html><title>Studio</title>
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="bar">
+  <strong data-t="app.title">Studio</strong>
+  <span id="devflag" class="dev" hidden data-t="dev_only">dev-only clip</span>
+  <button id="lang" class="chip" type="button" aria-label="Language">عربي</button>
+</header>
+
+<main>
+  <section id="start" class="card">
+    <h1 data-t="start.title">Make a Short</h1>
+    <label class="file">
+      <input id="file" type="file" accept="video/*">
+      <span data-t="start.pick">Choose a video</span>
+    </label>
+    <p id="filename" class="muted"></p>
+    <fieldset class="spoken">
+      <legend data-t="start.spoken">Spoken language</legend>
+      <label><input type="radio" name="spoken" value="ar"> <span data-t="lang.ar">Arabic</span></label>
+      <label><input type="radio" name="spoken" value="en"> <span data-t="lang.en">English</span></label>
+      <label><input type="radio" name="spoken" value="auto" checked> <span data-t="lang.auto">Detect</span></label>
+    </fieldset>
+    <button id="go" class="primary" type="button" disabled data-t="start.go">Upload</button>
+  </section>
+
+  <section id="edit" hidden>
+    <div class="stage">
+      <video id="video" playsinline controls muted loop></video>
+      <div id="busy" class="busy" hidden></div>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+    <p id="status" class="muted" aria-live="polite"></p>
+    <p id="note" class="note" aria-live="polite"></p>
+    <nav class="tools" aria-label="Tools">
+      <button type="button" class="tool" data-tool="auto_edit" data-t="tool.auto_edit">Auto edit</button>
+      <button type="button" class="tool" data-tool="captions" data-t="tool.captions">Captions</button>
+      <button type="button" class="tool" data-tool="zoom" data-t="tool.zoom">Auto zoom</button>
+      <button type="button" class="tool" data-tool="remix" data-t="tool.remix">Remix</button>
+      <button type="button" class="tool" id="undo" data-t="tool.undo">Undo</button>
+      <button type="button" class="tool" id="redo" data-t="tool.redo">Redo</button>
+      <button type="button" class="tool primary" id="export" data-t="tool.export">Export</button>
+    </nav>
+    <div id="options" class="options" hidden></div>
+    <p id="download" hidden><a id="dl" class="primary link" href="#" download data-t="export.download">Download MP4</a></p>
+    <ol id="versions" class="versions"></ol>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
