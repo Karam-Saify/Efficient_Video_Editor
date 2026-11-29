@@ -291,3 +291,16 @@ def test_usage_log_byte_identical_across_runs(tmp_path: Path):
         call_structured(FakeLLM(script), _req(), usage_path=p, clock=Clock())
         outs.append(p.read_bytes())
     assert outs[0] == outs[1] and outs[0]
+
+
+def test_adapter_retry_messages_are_append_only(tmp_path: Path):
+    client, msgs = _sdk([_sdk_reply("nope"), _sdk_reply('{"pick": "s1", "score": 2}')])
+    out = call_structured(AnthropicLLM(client=client), _req(), usage_path=tmp_path / "u.jsonl", clock=Clock())
+    assert out.attempts == 2
+    first, second = msgs.calls
+    assert first["system"] == second["system"]  # cached prefix untouched by the retry
+    assert second["messages"][:1] == first["messages"]
+    assert [m["role"] for m in second["messages"]] == ["user", "assistant", "user"]
+    assert "invalid JSON" in second["messages"][-1]["content"]
+    rows = read_usage(tmp_path / "u.jsonl")
+    assert rows[1]["model"] == "claude-sonnet-5-5" and rows[1]["cache_read_input_tokens"] == 900
