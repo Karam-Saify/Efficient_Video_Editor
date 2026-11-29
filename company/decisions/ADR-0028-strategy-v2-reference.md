@@ -20,3 +20,6 @@
 
 ## Revert
 Delete this ADR and the reference doc; no code depends on it.
+
+## Amendments
+- **2026-11-29 (Operator; flagged by assurance H-0048 review F2):** the sequencing row for items 3 + 4 originally read "≤15 lines total in METRICS.md + a tag column in TRACKER". As built (dde7f23), failure rows are titled "[TAG] …" and the TRACKER columns are unchanged, so `tools/tracker.py` needed no change. The row was edited in place in 33aa93a; this note records that change. Decision content (items 1–6) is unchanged.
