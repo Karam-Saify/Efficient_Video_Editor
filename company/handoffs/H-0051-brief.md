@@ -47,3 +47,10 @@
 4. bench/latency_cost.py: upload→export s, preview s, cost/export, AI tokens/export, success rate (p50/p90).
 5. python -m bench.run_all → prints KPI table, writes bench/results/<date>_<experiment>.json.
 6. docs/KPIS.md: KPI, definition, baseline (measured only, else "not measured"), target, source.
+
+## Addendum A (Founder, 2026-12-10): compute portability
+- Every bench script takes `--device cpu|cuda` and `--compute-type` (default cpu/int8; cuda/float16) and `run_all` takes `--systems <list>`.
+- Every results JSON logs hardware: GPU name (or null), CPU model, core count, RAM, device, compute type.
+- KPIS.md: latency KPIs are valid only from the target CPU server; GPU runs are for model comparison only (flag in the JSON: `latency_valid_for_kpi`).
+- Clip and model paths come from env/config (`VAC_TESTSET_DIR`, `VAC_MODEL_CACHE`), not hard-coded, so a Kaggle notebook can point at `/kaggle/input/vac-testset`.
+- Out of scope for H-0051: the notebook itself and docs/COMPUTE.md (brief H-0052 follows).
