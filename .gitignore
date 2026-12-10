@@ -29,3 +29,9 @@ quarantine/
 
 # Studio project store (H-0047): uploads, versions, job logs
 studio_data/
+
+# Research PDFs (licensed via LAU): never commit
+docs/research/pdfs/
+# Bench test clips and competitor exports: never commit
+bench/testset/clips/
+bench/competitors/**/*.srt

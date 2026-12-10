@@ -7,8 +7,8 @@
      BUILD_CHECKLIST.md is replaced by this file (it never existed in this repo; nothing to archive). -->
 
 <!-- stats:start -->
-**76 items · 14 done (18 %)** · Todo 41 · Doing 16 · Blocked 5 · Done 14 · Dropped 0  
-Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 34, founder 13, operator 4, product-lead 2, research-lead 3
+**88 items · 14 done (16 %)** · Todo 50 · Doing 17 · Blocked 7 · Done 14 · Dropped 0  
+Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 43, founder 14, operator 4, product-lead 3, research-lead 4
 <!-- stats:end -->
 
 ## Engine and product
@@ -102,6 +102,22 @@ Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 34, founder 1
 | T-085 | [ASR] robustness: multi-window language detection, Demucs when music is loud, ASR_SUSPICIOUS → caption editor | engineering-lead | Todo | full labelled diagnostic when LABELS.csv exists (EXP-012) | 2026-11-29 |
 | T-086 | R1 acceptance: every feature on ≥3 real clips (EN + AR) end to end | assurance-lead | Todo | ADR-0029 R1 | 2026-11-29 |
 | T-087 | Milestone summary docs/MILESTONE_SUMMARY.md (end of each day) | operator | Todo | — | 2026-11-29 |
+
+## E17 Research-measured improvements (ADR-0030, branches `research/*`)
+| ID | Item | Owner | Status | Evidence | Updated |
+|---|---|---|---|---|---|
+| T-088 | Step 0 harness: bench/testset manifest+hash, asr_eval, direction_eval, latency_cost, run_all, docs/KPIS.md | engineering-lead | Doing | H-0051 | 2026-12-10 |
+| T-089 | BASELINE run recorded (ours, whisper large-v3, CapCut) | engineering-lead | Blocked | needs T-098 | 2026-12-10 |
+| T-090 | docs/research/TRIAGE.md: 120 papers → Use-now / Later / Skip | research-lead | Todo | — | 2026-12-10 |
+| T-091 | R1 dialect-aware ASR choice (#69, #70) | engineering-lead | Todo | after T-089 | 2026-12-10 |
+| T-092 | R2 code-switching per-window language (#71) | engineering-lead | Todo | after T-091 | 2026-12-10 |
+| T-093 | R3 vocal isolation before ASR | engineering-lead | Todo | — | 2026-12-10 |
+| T-094 | R4 low-confidence caption repair via LLM (#17, #111) | engineering-lead | Todo | needs API key T-062 | 2026-12-10 |
+| T-095 | R5 Arabizi normalisation (#74) | engineering-lead | Todo | — | 2026-12-10 |
+| T-096 | R6 majority-script direction + bidi isolates | engineering-lead | Todo | builds on step3/captions | 2026-12-10 |
+| T-097 | R7 schema-constrained edit plans (#113, #114) and R8 cheaper AI calls (#94, #96, #68, #67, #106) | engineering-lead | Todo | needs API key; R8 needs Founder 1–5 ratings | 2026-12-10 |
+| T-098 | Founder: 20 tagged clips + hand-corrected LABELS.csv + CapCut SRT exports | founder | Todo | — | 2026-12-10 |
+| T-099 | After creators (do not start): #54 Atlas-Chat, #53 ARADICE, #4 LogoMotion, #13 SyncCLIPAgent, #91, #79/#80/#81 | product-lead | Blocked | after creators (ADR-0030) | 2026-12-10 |
 
 ## Founder decisions pending
 | ID | Item | Owner | Status | Evidence | Updated |
