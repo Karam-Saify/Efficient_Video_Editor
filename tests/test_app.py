@@ -25,6 +25,8 @@ from src.edit.history import History  # noqa: E402
 from src.edit.ops import EditContext, OpError, total_ms  # noqa: E402
 
 DUR_S = 20.0
+TEST_TOKEN = "test-token-h0050"
+OK = {"consent": "true"}  # H-0050: every upload carries the consent flag
 
 
 def _transcript() -> dict[str, Any]:
@@ -51,6 +53,7 @@ def clip(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def client(clip: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     data = ROOT / "studio_data" / f"_test-{uuid.uuid4().hex[:8]}"
     monkeypatch.setenv("STUDIO_DATA", str(data))
+    monkeypatch.setenv("STUDIO_TOKEN", TEST_TOKEN)  # H-0050: every /api call needs the token
 
     def fake_ingest(video: Path, language: str) -> tuple[dict[str, Any], dict[str, Any]]:
         p = probe(video)
@@ -58,7 +61,7 @@ def client(clip: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
 
     monkeypatch.setattr(server, "run_ingest", fake_ingest)
     app = server.create_app()
-    with TestClient(app) as c:
+    with TestClient(app, headers={"X-Studio-Token": TEST_TOKEN}) as c:
         c.studio = app.state.studio  # type: ignore[attr-defined]
         yield c
     vids = {json.loads(p.read_text())["video_id"] for p in data.glob("projects/*/project.json")}
@@ -132,7 +135,7 @@ def test_check_params_rejects_unknown_op_param_and_enum() -> None:
         check_params("auto_edit", {"x": 1})
     assert check_params("auto_zoom", {}) == {"intensity": "medium"}
     assert set(STUDIO_OPS) == {"auto_edit", "set_caption_style", "auto_zoom", "apply_recipe", "set_look",
-                               "set_caption_position", "set_caption_animation"}
+                               "set_caption_position", "set_caption_animation", "edit_caption"}
 
 
 # ---- HTTP flow ------------------------------------------------------------------------------------------------
@@ -140,7 +143,7 @@ def test_full_flow_upload_ops_undo_redo_export(client: TestClient, clip: Path) -
     assert client.get("/").status_code == 200
     with clip.open("rb") as f:
         r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")},
-                        data={"spoken_language": "en", "ui_language": "ar"})
+                        data={"spoken_language": "en", "ui_language": "ar", "consent": "true"})
     assert r.status_code == 200, r.text
     pid, jid = r.json()["project_id"], r.json()["job_id"]
     proj = _wait(client, jid)["result"]
@@ -273,9 +276,9 @@ def test_a_61_s_clip_is_rejected_by_ffprobe_before_ingest(client: TestClient, tm
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:size=32x32:rate=1:d=61",
                     "-c:v", "libx264", "-preset", "ultrafast", str(p)], check=True)
     monkeypatch.setattr(server, "run_ingest", lambda *a: pytest.fail("ingest must not run"))
-    r = client.post("/api/projects", files={"file": ("long.mp4", p.read_bytes(), "video/mp4")})
+    r = client.post("/api/projects", files={"file": ("long.mp4", p.read_bytes(), "video/mp4")}, data=OK)
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_LIMIT", r.text
-    r = client.post("/api/projects", files={"file": ("x.mp4", b"not a video", "video/mp4")})
+    r = client.post("/api/projects", files={"file": ("x.mp4", b"not a video", "video/mp4")}, data=OK)
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_MEDIA", r.text
     assert not list((server.data_root() / "incoming").glob("*.part"))
 
@@ -285,7 +288,7 @@ def test_ui_language_is_allowlisted_and_empty_upload_rejected(client: TestClient
         r = client.post("/api/projects", files={"file": ("a.mp4", clip.read_bytes(), "video/mp4")},
                         data={"ui_language": ui})
         assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM", ui
-    r = client.post("/api/projects", files={"file": ("a.mp4", b"", "video/mp4")})
+    r = client.post("/api/projects", files={"file": ("a.mp4", b"", "video/mp4")}, data=OK)
     assert r.status_code == 400 and r.json()["error"]["code"] == "E_PARAM"
     assert "empty" in r.json()["error"]["detail"]
     assert not list((server.data_root() / "incoming").glob("*.part"))
@@ -331,7 +334,7 @@ def test_ar_notes_wrap_latin_tokens_in_bidi_isolates() -> None:
 def _upload(client: TestClient, clip: Path) -> str:
     with clip.open("rb") as f:
         r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")},
-                        data={"spoken_language": "en", "ui_language": "en"})
+                        data={"spoken_language": "en", "ui_language": "en", "consent": "true"})
     assert r.status_code == 200, r.text
     _wait(client, r.json()["job_id"])
     return r.json()["project_id"]
@@ -401,7 +404,7 @@ def test_upload_without_ffprobe_is_a_coded_error(client: TestClient, clip: Path,
 
     monkeypatch.setattr(server, "probe", missing)
     with clip.open("rb") as f:
-        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")})
+        r = client.post("/api/projects", files={"file": ("clip.mp4", f, "video/mp4")}, data=OK)
     assert r.status_code == 503 and r.json()["error"]["code"] == "E_TOOL_MISSING"
 
 
@@ -415,6 +418,8 @@ def test_every_ui_label_has_an_arabic_string() -> None:
     js = (ROOT / "app" / "web" / "app.js").read_text(encoding="utf-8")
     ar = js[js.index("  ar: {"):]
     keys = set(re.findall(r'"([a-z_]+\.[A-Za-z0-9_]+)":', ar))
+    ed = (ROOT / "app" / "web" / "editor.js").read_text(encoding="utf-8")  # H-0058: editor.js adds its own T.ar keys
+    keys |= set(re.findall(r'"([a-z_]+\.[A-Za-z0-9_]+)":', ed[ed.index("Object.assign(T.ar"):]))
     need = {f"preset.{p}" for p in CAPTION_PRESETS} | {f"look.{p}" for p in LOOK_PRESETS}
     need |= {f"position.{b}" for b in [*BANDS, "auto"]} | {f"recipe.{r}" for r in recipe_ids()}
     need |= {f"why.{w}" for w in ("dark", "flat", "bright", "ok", "brighter", "warm", "cool", "pos_auto",

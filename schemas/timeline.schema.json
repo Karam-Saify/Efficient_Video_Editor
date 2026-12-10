@@ -88,7 +88,8 @@
                     "end_ms": { "$ref": "#/$defs/ms" }
                   }
                 }
-              }
+              },
+              "human_verified": { "type": "boolean", "description": "H-0050: true once a person has checked or edited this caption's text and timing (R3 ASR fallback). Absent = machine output." }
             }
           }
         },

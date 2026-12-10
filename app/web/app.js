@@ -7,7 +7,7 @@ const T = {
     "start.spoken": "Spoken language", "lang.ar": "Arabic", "lang.en": "English", "lang.auto": "Detect",
     "start.go": "Upload", "tool.auto_edit": "Auto edit", "tool.captions": "Captions", "tool.zoom": "Auto zoom",
     "tool.remix": "Remix", "tool.undo": "Undo", "tool.redo": "Redo", "tool.export": "Export",
-    "export.download": "Download MP4",
+    "export.download": "Download MP4", "start.consent": "I own or have permission to use this footage.",
     "job.ingest": "Listening to the speech…", "job.preview": "Rendering preview…", "job.export": "Exporting 1080×1920…",
     "job.done": "Ready", "remix.loading": "Finding recipes that fit…", "remix.none": "No recipe fits this clip",
     "preset.clean": "Clean", "preset.bold_box": "Bold box", "preset.hook": "Hook",
@@ -38,7 +38,7 @@ const T = {
     "start.pick": "اختر فيديو", "start.spoken": "لغة الكلام", "lang.ar": "العربية", "lang.en": "الإنجليزية",
     "lang.auto": "تلقائي", "start.go": "رفع", "tool.auto_edit": "مونتاج تلقائي", "tool.captions": "الترجمة",
     "tool.zoom": "تكبير تلقائي", "tool.remix": "ريمكس", "tool.undo": "تراجع", "tool.redo": "إعادة",
-    "tool.export": "تصدير", "export.download": "تنزيل MP4",
+    "tool.export": "تصدير", "export.download": "تنزيل MP4", "start.consent": "أملك هذا الفيديو أو لدي إذن باستخدامه.",
     "job.ingest": "جارٍ الاستماع إلى الكلام…", "job.preview": "جارٍ تجهيز المعاينة…", "job.export": "جارٍ التصدير 1080×1920…",
     "job.done": "جاهز", "remix.loading": "جارٍ البحث عن وصفات مناسبة…", "remix.none": "لا توجد وصفة تناسب هذا المقطع",
     "preset.clean": "بسيط", "preset.bold_box": "صندوق عريض", "preset.hook": "جذّاب",
@@ -106,7 +106,11 @@ async function api(method, path, body) {
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers = { "Content-Type": "application/json" }; }
   const r = await fetch(path, opt);
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((data.error && data.error.detail) || t("error.generic"));
+  if (!r.ok) {
+    const key = data.error && `error.${data.error.code}`;  // H-0050: coded errors with a UI text (auth, rate, consent)
+    if (key && (T[S.ui][key] || T.en[key])) throw new Error(t(key));
+    throw new Error((data.error && data.error.detail) || t("error.generic"));
+  }
   return data;
 }
 
@@ -272,6 +276,7 @@ async function upload() {
   fd.append("file", f);
   fd.append("spoken_language", document.querySelector('input[name="spoken"]:checked').value);
   fd.append("ui_language", S.ui);
+  fd.append("consent", $("consent").checked ? "true" : "false");  // H-0050: the server refuses without it
   $("start").hidden = true; $("edit").hidden = false;
   await run(async () => {
     const r = await api("POST", "/api/projects", fd);
@@ -298,7 +303,9 @@ function wire() {
     $("options").hidden = true;  // option chips were labelled in the old language
     applyLang();
   });
-  $("file").addEventListener("change", () => { $("filename").textContent = $("file").files[0]?.name || ""; $("go").disabled = !$("file").files[0]; });
+  const canGo = () => { $("go").disabled = !$("file").files[0] || !$("consent").checked; };
+  $("file").addEventListener("change", () => { $("filename").textContent = $("file").files[0]?.name || ""; canGo(); });
+  $("consent").addEventListener("change", canGo);
   $("go").addEventListener("click", upload);
   document.querySelector('[data-tool="auto_edit"]').addEventListener("click", () => doOp("auto_edit"));
   document.querySelector('[data-tool="captions"]').addEventListener("click", captionCard);

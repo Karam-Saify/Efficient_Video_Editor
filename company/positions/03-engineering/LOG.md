@@ -108,3 +108,9 @@
 - Evidence: company/handoffs/H-0049-return.md; 592 passed, 8 skipped; ruff clean; 30 s preview with karaoke 6.5 s.
 - Learned: a downscaled 540 px frame makes a 7 px outline look thin, so zoom-crop before judging readability.
 - Next: view the AR frames + render_qa.json; phone screenshots; ruling on majority base direction.
+
+### 2026-11-29 · H-0050 · T2 · PARTIAL
+- Did: Studio access token + rate limit (app/auth.py), upload consent EN+AR (app/consent.py), caption editor op edit_caption + UI (app/editor.py, app/web/editor.js), schema captions[].human_verified + 5/5 fixtures.
+- Evidence: company/handoffs/H-0050-return.md; unit 2 full suite 584 passed/9 skipped; test_editor 29 passed; ruff clean.
+- Learned: auth must be the outermost ASGI middleware so an unauthenticated upload is refused before the body is read; job polling at 0.4 s needs its own looser bucket.
+- Next: full suite re-run, Assurance review, rule for human edits surviving later cuts.

@@ -24,6 +24,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import auth, consent, editor  # editor registers the edit_caption op
 from app.jobs import Jobs
 from app.tools import STUDIO_OPS, check_params
 from src.captions import captions_from_words, words_from_transcript
@@ -176,7 +177,8 @@ class Studio:
         return read_json(p) if p.is_file() else {"key": "note.generic", "vars": {}}
 
     # ---- create --------------------------------------------------------------------------------------------------
-    def create(self, upload: Path, filename: str, spoken: str, ui: str) -> tuple[str, str]:
+    def create(self, upload: Path, filename: str, spoken: str, ui: str,
+               consent_rec: dict[str, Any] | None = None) -> tuple[str, str]:
         try:  # ffprobe before anything else: a long or unreadable upload never reaches ASR
             dur_s = float(probe(upload)["duration"])
         except FileNotFoundError:  # ffprobe itself is not installed (H-0047 review residual)
@@ -193,6 +195,8 @@ class Studio:
         d = data_root() / "projects" / pid
         (d / "upload").mkdir(parents=True, exist_ok=True)
         dev = _dev_match(upload, digest)
+        if consent_rec is not None:
+            consent.log(data_root(), pid, consent_rec)
         suffix = Path(filename).suffix.lower()
         ext = suffix if re.fullmatch(r"\.[a-z0-9]{1,5}", suffix) else ".mp4"
         if dev is None:
@@ -228,7 +232,8 @@ class Studio:
                     "id": pid, "filename": Path(filename).name, "video_id": video_id(src), "dev_only": dev is not None,
                     "language": {"ui": ui, "spoken": spoken, "detected": tr["language"]},
                     "source": {"path": rel, "duration_ms": dur, "width": meta.get("width"),
-                               "height": meta.get("height"), "has_audio": bool(meta["has_audio"])}})
+                               "height": meta.get("height"), "has_audio": bool(meta["has_audio"])},
+                    **({"consent": consent_rec} if consent_rec is not None else {})})
                 h = History(d / "versions")
                 h.clear()
                 shutil.rmtree(d / "notes", ignore_errors=True)
@@ -382,11 +387,18 @@ class Studio:
         }
 
 
-def create_app() -> FastAPI:
+def create_app(limits: dict[str, tuple[int, int]] | None = None) -> FastAPI:
     st = Studio()
     api = FastAPI(title="Studio", docs_url=None, redoc_url=None)
     api.state.studio = st
     api.add_middleware(BodyLimit)
+    token, created = auth.load_token(data_root())  # H-0050: every /api call needs it (app/auth.py)
+    where = "from STUDIO_TOKEN" if os.environ.get("STUDIO_TOKEN", "").strip() else \
+        f"{'new, ' if created else ''}stored in {data_root() / 'token'}"
+    print(f"Studio token ({where}). Open: http://localhost:8000/?t={token}", file=sys.stderr, flush=True)
+    api.state.limiter = auth.RateLimiter(limits)
+    api.add_middleware(auth.Guard, token=token, limiter=api.state.limiter,  # added last = outermost
+                       secure_cookie=os.environ.get("STUDIO_SECURE_COOKIE") == "1")
 
     @api.exception_handler(ApiError)
     async def _api_err(_: Request, e: ApiError) -> JSONResponse:
@@ -404,11 +416,14 @@ def create_app() -> FastAPI:
 
     @api.post(UPLOAD_PATH)
     async def create(file: UploadFile = File(...), spoken_language: str = Form("auto"),  # noqa: B008
-                     ui_language: str = Form("en")) -> dict[str, Any]:
+                     ui_language: str = Form("en"), consent_given: str = Form("", alias="consent")
+                     ) -> dict[str, Any]:
         if spoken_language not in LANGS:
             raise ApiError(400, "E_PARAM", f"spoken_language must be one of {', '.join(LANGS)}")
         if ui_language not in UI_LANGS:
             raise ApiError(400, "E_PARAM", f"ui_language must be one of {', '.join(UI_LANGS)}")
+        if not consent.accepted(consent_given):  # H-0050: nothing is stored without the uploader's consent
+            raise ApiError(400, "E_CONSENT", "tick 'I own or have permission to use this footage' (consent=true)")
         tmp_dir = data_root() / "incoming"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         tmp = tmp_dir / f"{time.monotonic_ns()}.part"
@@ -424,7 +439,8 @@ def create_app() -> FastAPI:
         if size == 0:
             tmp.unlink()
             raise ApiError(400, "E_PARAM", "the upload is empty")
-        pid, jid = st.create(tmp, file.filename or "upload.mp4", spoken_language, ui_language)
+        name = file.filename or "upload.mp4"
+        pid, jid = st.create(tmp, name, spoken_language, ui_language, consent.record(ui_language, name))
         return {"project_id": pid, "job_id": jid}
 
     @api.get("/api/projects/{pid}")
@@ -480,5 +496,6 @@ def create_app() -> FastAPI:
             raise ApiError(404, "E_NOT_FOUND", "no such job")
         return j
 
+    editor.install(api, st)  # H-0050: GET /api/projects/{pid}/captions
     api.mount("/static", StaticFiles(directory=WEB), name="static")
     return api
