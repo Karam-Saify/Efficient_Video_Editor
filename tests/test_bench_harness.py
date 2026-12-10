@@ -149,6 +149,8 @@ def test_run_all_systems_filter_and_hardware(ts, tmp_path, monkeypatch):
 
 def test_run_all_baseline_reads_testset_from_env(ts, tmp_path, monkeypatch):
     monkeypatch.setenv("VAC_TESTSET_DIR", str(ts / "testset"))
+    real_git = run_all._git
+    monkeypatch.setattr(run_all, "_git", lambda *a: "" if a[0] == "status" else real_git(*a))  # clean tree (F5)
     p = run_all.main(["--experiment", "baseline", "--out-dir", str(tmp_path), "--date", "d"])
     assert json.loads(p.read_text(encoding="utf-8"))["testset_hash"] == compute_hash(ts / "testset")
 
@@ -215,3 +217,26 @@ def test_private_results_and_real_labels_are_git_ignored():
     for rel in ("bench/results/private/x.json", "bench/testset/LABELS.csv"):
         r = subprocess.run(["git", "check-ignore", "-q", "--no-index", rel], cwd=repo)
         assert r.returncode == 0, rel
+
+
+# ---- F5: recorded experiments need a clean tree ----
+@pytest.mark.parametrize("exp,needed", [("baseline", True), ("R1-asr-models", True), ("R8", True),
+                                        ("smoke", False), ("Rx", False), ("my-baseline", False)])
+def test_needs_clean_tree(exp, needed):
+    assert run_all.needs_clean_tree(exp) is needed
+
+
+@pytest.mark.parametrize("exp", ["baseline", "R1-asr"])
+def test_recorded_experiment_refused_on_dirty_tree(ts, tmp_path, monkeypatch, exp):
+    monkeypatch.setattr(run_all, "_git", lambda *a: " M bench/run_all.py" if a[0] == "status" else "sha")
+    out = tmp_path / "o"
+    with pytest.raises(SystemExit, match="clean git tree"):
+        run_all.main(["--experiment", exp, "--root", str(ts), "--testset", str(ts / "testset"),
+                      "--out-dir", str(out), "--date", "d"])
+    assert not out.exists()
+
+
+def test_smoke_still_runs_on_dirty_tree(ts, tmp_path, monkeypatch):
+    monkeypatch.setattr(run_all, "_git", lambda *a: " M x" if a[0] == "status" else "sha")
+    assert run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "o"),
+                         "--date", "d"]).exists()

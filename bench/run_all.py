@@ -134,10 +134,21 @@ def print_table(res: dict[str, Any]) -> None:
         print(f"{r['kpi']:32} {s:>14}  {r['status']}")
 
 
+RECORDED = re.compile(r"^(baseline|R\d)")  # experiments whose results are recorded as evidence
+
+
+def needs_clean_tree(experiment: str) -> bool:
+    """Baseline and R1..R8 results are evidence, so the code that made them must be a commit (H-0053 F5)."""
+    return bool(RECORDED.match(experiment))
+
+
 def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], date: str,
         testset: Path | None = None, systems: Sequence[str] | None = None, device: str = "cpu",
         compute_type: str = "int8") -> dict[str, Any]:
     testset = testset or root / "testset"
+    if needs_clean_tree(experiment) and _git("status", "--porcelain"):
+        raise SystemExit(f"run_all refused: experiment {experiment!r} needs a clean git tree (H-0053 F5); "
+                         "commit or stash first")
     hw = compute.hardware(device, compute_type)
     try:
         asr_eval.require_split_access(split)  # held-out: Assurance-only, before anything is read
