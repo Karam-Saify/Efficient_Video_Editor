@@ -167,7 +167,46 @@ def test_run_all_moves_caption_text_to_private(ts, tmp_path):
 def test_committed_results_have_no_text():
     for p in sorted((SMOKE.parents[1] / "results").glob("*.json")):
         s = p.read_text(encoding="utf-8")
-        assert "incorrect_lines" not in s and not any("؀" <= c <= "ۿ" for c in s), p
+        assert "incorrect_lines" not in s and not any("\u0600" <= c <= "\u06ff" for c in s), p
+        assert run_all._public_violations(json.loads(s)) == [], p  # allowlist, catches Latin/Arabizi text too
+
+
+def _smoke_result(ts, tmp_path):
+    return json.loads(run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "o"),
+                                    "--date", "d"]).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("text", ["kifak 3amel eh", "merci كتير حبيبي", "بدي اعمل download", "hello"])
+@pytest.mark.parametrize("where", ["new_field", "numeric_field", "top_level", "kpi_row", "direction"])
+def test_public_allowlist_refuses_any_text_outside_it(ts, tmp_path, text, where):
+    res = _smoke_result(ts, tmp_path)
+    if where == "new_field":
+        res["asr"]["clips"][0]["hypothesis_excerpt"] = text
+    elif where == "numeric_field":
+        res["asr"]["clips"][0]["wer"] = text
+    elif where == "top_level":
+        res["note"] = text
+    elif where == "kpi_row":
+        res["kpis"][0]["detail"] = text
+    else:
+        res["direction"]["ours"]["sample_line"] = text
+    with pytest.raises(SystemExit, match="public allowlist"):
+        run_all.public_result(res)
+
+
+@pytest.mark.parametrize("key", ["كيفك", "kifak 3amel", "a" * 65])
+def test_public_allowlist_refuses_text_in_dict_keys(ts, tmp_path, key):
+    res = _smoke_result(ts, tmp_path)
+    res["latency_cost"][key] = 1
+    with pytest.raises(SystemExit, match="public allowlist"):
+        run_all.public_result(res)
+
+
+def test_public_allowlist_accepts_the_real_result_and_moves_private_text(ts, tmp_path):
+    res = _smoke_result(ts, tmp_path)
+    res["direction"]["ours"]["incorrect_lines"] = ["بدي اعمل download"]
+    pub, priv = run_all.public_result(res)
+    assert "incorrect_lines" not in pub["direction"]["ours"] and priv["direction"]["ours"]["incorrect_lines"]
 
 
 def test_private_results_and_real_labels_are_git_ignored():

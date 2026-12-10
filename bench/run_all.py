@@ -19,13 +19,15 @@ scored as WER 1.0; FAIL whenever coverage (`wer_ratio_coverage`) < 100 %.
 
 Custody (H-0053, the repo is PUBLIC): the committed results JSON keeps ids, counts and metrics only. Any caption or
 transcript text (PRIVATE_KEYS, e.g. direction `incorrect_lines`) is moved to <out-dir>/private/<date>_<experiment>.json,
-which is git-ignored. `public_result` refuses to return a result that still holds a private key.
+which is git-ignored. `public_result` checks the public result against PUBLIC_STRING_PATHS (an allowlist) and refuses
+any other string value, Latin or Arabic.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import re
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -160,24 +162,50 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
 
 
 PRIVATE_KEYS = ("incorrect_lines",)
+# Allowlist (H-0053 Re-review 1, Operator decision): the ONLY paths in a public result that may hold a string.
+# Strings are ids, names, statuses, hashes, hardware and code-built labels; never clip or caption text. A new string
+# field must be added here on purpose (and reviewed); anything else is refused. `<system>` = any direction system key.
+PUBLIC_STRING_PATHS = frozenset({
+    "experiment", "date", "git_sha", "testset_hash", "split",
+    "hardware.compute_type", "hardware.cpu_model", "hardware.device", "hardware.gpu_name",
+    "asr.split", "asr.clips[].clip_id", "asr.clips[].hypothesis", "asr.clips[].status", "asr.clips[].system",
+    "asr.clips[].tag", "asr.tags[].system", "asr.tags[].tag",
+    "asr.paired_vs_capcut.missing.ours[]", "asr.paired_vs_capcut.missing.capcut[]",
+    "asr.paired_vs_capcut.reference", "asr.paired_vs_capcut.system",
+    "kpis[].kpi", "kpis[].status",
+    "latency_cost.runs[].clip_id", "latency_cost.runs[].cost_scope", "latency_cost.runs[].source",
+})
+_KEY = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")  # every dict key: ASCII identifier-like, so no text hides in keys
 
 
-def _has_private(o: Any) -> bool:
+def _public_violations(o: Any, path: str = "") -> list[str]:
+    """Paths holding a string outside PUBLIC_STRING_PATHS, or a non-identifier dict key."""
+    bad: list[str] = []
     if isinstance(o, dict):
-        return any(k in PRIVATE_KEYS or _has_private(v) for k, v in o.items())
-    if isinstance(o, list):
-        return any(_has_private(v) for v in o)
-    return False
+        for k, v in o.items():
+            if not isinstance(k, str) or not _KEY.match(k):
+                bad.append(f"{path}.<key {k!r}>")
+                continue
+            seg = "<system>" if path == "direction" else k
+            bad += _public_violations(v, f"{path}.{seg}" if path else seg)
+    elif isinstance(o, list):
+        for v in o:
+            bad += _public_violations(v, f"{path}[]")
+    elif isinstance(o, str) and path not in PUBLIC_STRING_PATHS:
+        bad.append(path)
+    return bad
 
 
 def public_result(res: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(committable result without text, private text keyed by section/system). H-0053 custody rule."""
+    """(committable result without text, private text keyed by section/system). H-0053 custody rule: the public
+    result is checked against an ALLOWLIST of string paths; any other string (Latin or Arabic) is refused."""
     pub = json.loads(json.dumps(res))
     private: dict[str, Any] = {"experiment": res["experiment"], "date": res["date"], "direction": {}}
     for system, d in pub.get("direction", {}).items():
         private["direction"][system] = {k: d.pop(k) for k in PRIVATE_KEYS if k in d}
-    if _has_private(pub):
-        raise SystemExit("run_all refused: clip text left in the public result (H-0053 custody)")
+    bad = _public_violations(pub)
+    if bad:
+        raise SystemExit(f"run_all refused: string outside the public allowlist (H-0053 custody): {sorted(set(bad))}")
     return pub, private
 
 
