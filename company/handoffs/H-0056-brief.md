@@ -4,7 +4,7 @@
 - **Date:** 2026-12-10
 
 1. **Objective (with why):** Close H-0055 N1(a-c), N2 and N3 so the baseline can be recorded. The held-out set must stay separate from builders (I-6), and the public repo must never receive clip text.
-2. **Inputs:** `company/handoffs/H-0055-return.md` (the Required and Verify lines for N1-N3 are the spec), `H-0053-return.md`, `H-0054-return.md`, `bench/`, `tests/test_bench_*.py`, `bench/kaggle/`. Assurance's adversarial scripts are in `/tmp/claude-1000/s/309447308154/scratchpad/h55/` (adv2.py, adv3.py). Use them to reproduce, but do not commit them.
+2. **Inputs:** `company/handoffs/H-0055-return.md` (the Required and Verify lines for N1-N3 are the spec), `H-0053-return.md`, `H-0054-return.md`, `bench/`, `tests/test_bench_*.py`, `bench/kaggle/`. Assurance's adversarial scripts are in `/tmp/claude-1000/s/309447308154/scratchpad/h55/scripts/`. Use them to reproduce, but do not commit them.
 3. **Constraints:** Branch `research/step0-harness`. No real clips. No new dependencies. Results JSON stays byte-deterministic. The repo is PUBLIC. Do not edit DATA_POLICY.md (Assurance owns it, N1(d)).
 4. **Output:** code and tests committed and pushed, plus `company/handoffs/H-0056-return.md` (standard return format with the evidence commands you actually ran).
 5. **Done when:**
