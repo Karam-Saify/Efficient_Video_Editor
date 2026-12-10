@@ -7,7 +7,7 @@
      BUILD_CHECKLIST.md is replaced by this file (it never existed in this repo; nothing to archive). -->
 
 <!-- stats:start -->
-**89 items · 14 done (16 %)** · Todo 51 · Doing 17 · Blocked 7 · Done 14 · Dropped 0  
+**89 items · 14 done (16 %)** · Todo 51 · Doing 16 · Blocked 8 · Done 14 · Dropped 0  
 Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 44, founder 14, operator 4, product-lead 3, research-lead 4
 <!-- stats:end -->
 
@@ -106,7 +106,7 @@ Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 44, founder 1
 ## E17 Research-measured improvements (ADR-0030, branches `research/*`)
 | ID | Item | Owner | Status | Evidence | Updated |
 |---|---|---|---|---|---|
-| T-088 | Step 0 harness: bench/testset manifest+hash, asr_eval, direction_eval, latency_cost, run_all, docs/KPIS.md | engineering-lead | Parked (ACCEPT H-0057; N5 manifest-id rule due before intake) | H-0051..H-0057 | 2026-12-10 |
+| T-088 | Step 0 harness: bench/testset manifest+hash, asr_eval, direction_eval, latency_cost, run_all, docs/KPIS.md. ACCEPTED (H-0057); parked behind MVP; N5 manifest-id rule due before intake; intake waits on Founder labels+clips | engineering-lead | Blocked | H-0057 | 2026-12-10 |
 | T-089 | BASELINE run recorded (ours, whisper large-v3, CapCut) | engineering-lead | Blocked | needs T-098 | 2026-12-10 |
 | T-090 | docs/research/TRIAGE.md: 120 papers → Use-now / Later / Skip | research-lead | Todo | — | 2026-12-10 |
 | T-091 | R1 dialect-aware ASR choice (#69, #70) | engineering-lead | Todo | after T-089 | 2026-12-10 |
