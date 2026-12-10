@@ -81,3 +81,9 @@
 - Evidence: company/handoffs/H-0048-review.md
 - Learned: JSON Schema minimum/maximum do not reject NaN, so numeric bounds need an explicit finite check. I read the builder's confidence (Medium, band heuristic) after the verdict; it matches my residual risk.
 - Next: verify F1 (NaN fixture) and F2 (ADR amendment) before Studio Step 3.
+
+### 2026-12-10 · H-0053 · T2 (Step 0 bench harness review) · DONE
+- Did: Reproduced at 500692a (103 bench tests passed; smoke run reproduced every metric of the committed JSON). Hand-checked WER/CER (c02 capcut 2/4 words, 16/23 chars), all 10 normaliser rules, and the freeze refusals (label byte, clip byte, no FROZEN, empty labels). Made 11 adversarial attempts. Applied the custody fix: text goes to git-ignored bench/results/private/, real LABELS.csv untracked (5bee7b8, 85a572e, pushed; 130 tests passed). Wrote the held-out custody procedure (freeze + private Kaggle upload) into DATA_POLICY.md. Verdict ACCEPT-WITH-CHANGES (F2 unpaired WER ratio with no coverage gate, F3 label times not validated, F4 dev and held-out in one labels file; S3: dirty-tree runs, digit/yeh folding, O(n^2) CER, Kaggle rights).
+- Evidence: company/handoffs/H-0053-return.md
+- Learned: an aggregate over "clips that have a hypothesis" rewards failing on hard clips, so any ratio KPI must be paired and coverage-gated. Unvalidated timestamps in hand labels reorder the reference silently, the same lesson as NaN in H-0048. I read the builder's confidence (High for WER/freeze) after the verdict; the arithmetic agrees, but they did not consider coverage or label times.
+- Next: verify F2, F3 and F5 fixes by repeating A8 and A9 and the c05-absent ratio test; get engineering's I-2 review of 5bee7b8; run intake and freeze per DATA_POLICY once the Founder delivers the clips and OQ1 is decided.
