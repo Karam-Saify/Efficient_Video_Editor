@@ -93,3 +93,9 @@
 - Evidence: company/handoffs/H-0055-return.md
 - Learned: a path allowlist is only half an allowlist; free-string values on allowed paths (filenames, "source") still carry text, so each allowed path needs a value rule. Freezing dev and held-out under one hash makes physical separation impossible.
 - Next: update DATA_POLICY steps 1-4 (two hashes, dev-only Kaggle dataset); re-run adv2/adv3 after engineering fixes N1-N3; then intake and freeze.
+
+### 2026-12-10 · H-0057 · T2 (Step 0 harness re-verify N1-N3) · DONE
+- Did: Reproduced at 82d512e (793 passed/8 skipped, bench 257, ruff clean; smoke rerun identical except git_sha). Re-ran adv2 and adv3 (last block adapted) plus a new n1.py: in-repo, symlink-into-repo, env/--testset mismatch and flag-only held-out runs refused (run_all and transcribe); held-out succeeds only from an out-of-repo VAC_TESTSET_DIR; every H-0055 allowlist leak now refused; 10 dirty-name variants refused. Rewrote DATA_POLICY custody steps 1-5 (two hashes, intake freeze before Kaggle, dev-only Kaggle dataset plus separate deleted-after-run held-out dataset). Verdict ACCEPT; N5 S3 (manifest clip_id/file not value-checked; procedure mitigates).
+- Evidence: company/handoffs/H-0057-return.md
+- Learned: a committed manifest is a public text channel too; custody rules must cover inputs that are committed, not only results.
+- Next: verify N5 code rule; run intake + freeze per DATA_POLICY steps 1-2 when the Founder delivers clips and labels.
