@@ -13,6 +13,7 @@ import pytest
 from src.presets import CAPTION_PRESETS
 
 BENCH = Path(__file__).resolve().parents[2] / "bench"
+HARNESS_DIRS = {"testset", "results", "fixtures", "competitors", "hyp", "runs", "__pycache__"}
 CODE = sorted([*BENCH.glob("*.js"), BENCH / "index.html"])
 README = (BENCH / "README.md").read_text(encoding="utf-8")
 URL_RE = re.compile(r"https?://[^\s\"'`)<>]+")
@@ -25,10 +26,21 @@ def _urls() -> list[tuple[str, str]]:
 
 
 def test_bench_is_static_files_only():
-    allowed = {".html", ".js", ".md"}
+    # H-0051 added the Python measurement harness beside the phone bench: .py files and a fixed set of subfolders.
+    allowed = {".html", ".js", ".md", ".py"}
     assert BENCH.is_dir()
     assert {p.suffix for p in BENCH.iterdir() if p.is_file()} <= allowed
-    assert not [p for p in BENCH.iterdir() if p.is_dir()], "no subfolders (no build output, no bundled media)"
+    dirs = {p.name for p in BENCH.iterdir() if p.is_dir()}
+    assert dirs <= HARNESS_DIRS, f"unexpected bench subfolders {dirs - HARNESS_DIRS} (no build output)"
+
+
+def test_no_media_tracked_under_bench():
+    import subprocess
+    tracked = subprocess.run(["git", "ls-files", "bench"], cwd=BENCH.parent, capture_output=True, text=True,
+                             check=True).stdout.split()
+    media = [t for t in tracked if Path(t).suffix.lower() in {".mp4", ".mov", ".mkv", ".wav", ".mp3", ".m4a",
+                                                               ".webm"}]
+    assert not media, f"media tracked in git: {media}"
 
 
 def test_code_has_external_urls():
