@@ -11,6 +11,10 @@
 Order: (1) verify the frozen test-set hash, (2) refuse an empty LABELS.csv, (3) ASR WER/CER, (4) caption direction,
 (5) latency/cost, (6) print the KPI table and write bench/results/<date>_<experiment>.json (sorted keys, so the same
 inputs at the same commit give byte-identical files). Any refusal exits non-zero and writes nothing.
+
+Custody (H-0053, the repo is PUBLIC): the committed results JSON keeps ids, counts and metrics only. Any caption or
+transcript text (PRIVATE_KEYS, e.g. direction `incorrect_lines`) is moved to <out-dir>/private/<date>_<experiment>.json,
+which is git-ignored. `public_result` refuses to return a result that still holds a private key.
 """
 from __future__ import annotations
 
@@ -143,6 +147,28 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
             "kpis": kpi_rows(asr, direction, lc, latency_valid=hw["latency_valid_for_kpi"])}
 
 
+PRIVATE_KEYS = ("incorrect_lines",)
+
+
+def _has_private(o: Any) -> bool:
+    if isinstance(o, dict):
+        return any(k in PRIVATE_KEYS or _has_private(v) for k, v in o.items())
+    if isinstance(o, list):
+        return any(_has_private(v) for v in o)
+    return False
+
+
+def public_result(res: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(committable result without text, private text keyed by section/system). H-0053 custody rule."""
+    pub = json.loads(json.dumps(res))
+    private: dict[str, Any] = {"experiment": res["experiment"], "date": res["date"], "direction": {}}
+    for system, d in pub.get("direction", {}).items():
+        private["direction"][system] = {k: d.pop(k) for k in PRIVATE_KEYS if k in d}
+    if _has_private(pub):
+        raise SystemExit("run_all refused: clip text left in the public result (H-0053 custody)")
+    return pub, private
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--experiment", required=True, help="e.g. baseline, smoke, R1-...")
@@ -165,9 +191,13 @@ def main(argv: Sequence[str] | None = None) -> Path:
               systems=a.systems, device=a.device, compute_type=a.compute_type)
     print_table(res)
     a.out_dir.mkdir(parents=True, exist_ok=True)
+    pub, private = public_result(res)
+    priv = a.out_dir / "private" / f"{a.date}_{a.experiment}.json"
+    priv.parent.mkdir(parents=True, exist_ok=True)
+    priv.write_text(json.dumps(private, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     out = a.out_dir / f"{a.date}_{a.experiment}.json"
-    out.write_text(json.dumps(res, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"wrote {out}")
+    out.write_text(json.dumps(pub, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"wrote {out} (text: {priv}, git-ignored)")
     return out
 
 

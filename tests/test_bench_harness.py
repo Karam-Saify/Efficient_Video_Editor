@@ -151,3 +151,28 @@ def test_run_all_baseline_reads_testset_from_env(ts, tmp_path, monkeypatch):
     monkeypatch.setenv("VAC_TESTSET_DIR", str(ts / "testset"))
     p = run_all.main(["--experiment", "baseline", "--out-dir", str(tmp_path), "--date", "d"])
     assert json.loads(p.read_text(encoding="utf-8"))["testset_hash"] == compute_hash(ts / "testset")
+
+
+# ---- custody (H-0053): committed results hold ids, counts and metrics only ----
+def test_run_all_moves_caption_text_to_private(ts, tmp_path):
+    out = tmp_path / "results"
+    path = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(out), "--date", "d"])
+    pub = path.read_text(encoding="utf-8")
+    assert "incorrect_lines" not in pub
+    assert not any("؀" <= c <= "ۿ" for c in pub)  # no Arabic text at all in the public file
+    priv = json.loads((out / "private" / "d_smoke.json").read_text(encoding="utf-8"))
+    assert priv["direction"]["ours"]["incorrect_lines"]  # the text is kept, privately
+
+
+def test_committed_results_have_no_text():
+    for p in sorted((SMOKE.parents[1] / "results").glob("*.json")):
+        s = p.read_text(encoding="utf-8")
+        assert "incorrect_lines" not in s and not any("؀" <= c <= "ۿ" for c in s), p
+
+
+def test_private_results_and_real_labels_are_git_ignored():
+    import subprocess
+    repo = SMOKE.parents[2]
+    for rel in ("bench/results/private/x.json", "bench/testset/LABELS.csv"):
+        r = subprocess.run(["git", "check-ignore", "-q", "--no-index", rel], cwd=repo)
+        assert r.returncode == 0, rel

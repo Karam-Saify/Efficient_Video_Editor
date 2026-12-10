@@ -37,3 +37,6 @@ bench/testset/clips/
 bench/competitors/**/*.srt
 # H-0051: system hypotheses for real (held-out) clips are derived from Founder footage
 bench/hyp/
+# H-0053 custody (public repo): caption/transcript text from bench runs and real held-out labels never enter git
+bench/results/private/
+bench/testset/LABELS.csv
