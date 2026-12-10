@@ -7,8 +7,8 @@
      BUILD_CHECKLIST.md is replaced by this file (it never existed in this repo; nothing to archive). -->
 
 <!-- stats:start -->
-**88 items · 14 done (16 %)** · Todo 50 · Doing 17 · Blocked 7 · Done 14 · Dropped 0  
-Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 43, founder 14, operator 4, product-lead 3, research-lead 4
+**89 items · 14 done (16 %)** · Todo 51 · Doing 17 · Blocked 7 · Done 14 · Dropped 0  
+Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 44, founder 14, operator 4, product-lead 3, research-lead 4
 <!-- stats:end -->
 
 ## Engine and product
@@ -117,6 +117,7 @@ Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 43, founder 1
 | T-096 | R6 majority-script direction + bidi isolates | engineering-lead | Todo | builds on step3/captions | 2026-12-10 |
 | T-097 | R7 schema-constrained edit plans (#113, #114) and R8 cheaper AI calls (#94, #96, #68, #67, #106) | engineering-lead | Todo | needs API key; R8 needs Founder 1–5 ratings | 2026-12-10 |
 | T-098 | Founder: 20 tagged clips + hand-corrected LABELS.csv + CapCut SRT exports | founder | Todo | — | 2026-12-10 |
+| T-100 | Kaggle GPU notebook bench/kaggle/run_bench.ipynb + docs/COMPUTE.md | engineering-lead | Todo | H-0052 (after H-0051) | 2026-12-10 |
 | T-099 | After creators (do not start): #54 Atlas-Chat, #53 ARADICE, #4 LogoMotion, #13 SyncCLIPAgent, #91, #79/#80/#81 | product-lead | Blocked | after creators (ADR-0030) | 2026-12-10 |
 
 ## Founder decisions pending
