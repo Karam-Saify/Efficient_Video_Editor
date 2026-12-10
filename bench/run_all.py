@@ -22,7 +22,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from bench import asr_eval, direction_eval, latency_cost
+from bench import asr_eval, compute, direction_eval, latency_cost
 from bench.testset.freeze import FreezeMismatch, verify
 
 BENCH = Path(__file__).resolve().parent
@@ -76,7 +76,12 @@ def _check(kpi: str, value: Any) -> str:
     return "-"
 
 
-def kpi_rows(asr: dict[str, Any], direction: dict[str, Any], lc: dict[str, Any]) -> list[dict[str, Any]]:
+LATENCY_KPIS = ("upload_to_export_s_p50", "upload_to_export_s_p90", "preview_s_p50")
+
+
+def kpi_rows(asr: dict[str, Any], direction: dict[str, Any], lc: dict[str, Any], *,
+             latency_valid: bool = False) -> list[dict[str, Any]]:
+    """Latency rows from a host other than the target CPU server are model-comparison info, never PASS/FAIL."""
     tags = {(t["system"], t["tag"]): t for t in asr["tags"]}
     ours, ref = tags.get(("ours", "ALL"), {}), tags.get((REFERENCE_COMPETITOR, "ALL"), {})
     ratio = (ours["wer"] / ref["wer"]) if ours.get("wer") is not None and ref.get("wer") else None
@@ -95,12 +100,17 @@ def kpi_rows(asr: dict[str, Any], direction: dict[str, Any], lc: dict[str, Any])
         ("ai_tokens_per_export_p50", lc["ai_tokens"]["p50"]),
         ("export_success_rate", lc["success_rate"]),
     ]
-    return [{"kpi": k, "value": v, "status": _check(k, v)} for k, v in rows]
+    return [{"kpi": k, "value": v,
+             "status": "info: not target server" if k in LATENCY_KPIS and v is not None and not latency_valid
+             else _check(k, v)} for k, v in rows]
 
 
 def print_table(res: dict[str, Any]) -> None:
     print(f"experiment={res['experiment']} split={res['split']} git={res['git_sha'][:10]}"
           f"{' (dirty)' if res['git_dirty'] else ''} testset={res['testset_hash'][:12]}")
+    h = res["hardware"]
+    print(f"hardware: device={h['device']}/{h['compute_type']} gpu={h['gpu_name']} cpu={h['cpu_model']} "
+          f"cores={h['cpu_cores']} ram_gb={h['ram_gb']} latency_valid_for_kpi={h['latency_valid_for_kpi']}")
     print(f"{'KPI':32} {'value':>14}  status")
     for r in res["kpis"]:
         v = r["value"]
@@ -108,12 +118,15 @@ def print_table(res: dict[str, Any]) -> None:
         print(f"{r['kpi']:32} {s:>14}  {r['status']}")
 
 
-def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], date: str) -> dict[str, Any]:
-    testset = root / "testset"
+def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], date: str,
+        testset: Path | None = None, systems: Sequence[str] | None = None, device: str = "cpu",
+        compute_type: str = "int8") -> dict[str, Any]:
+    testset = testset or root / "testset"
+    hw = compute.hardware(device, compute_type)
     try:
         thash = verify(testset)
         asr_eval.read_labels(testset)  # refuses an empty LABELS.csv before any scoring
-        asr = asr_eval.evaluate(testset, root / "hyp", root / "competitors", split=split)
+        asr = asr_eval.evaluate(testset, root / "hyp", root / "competitors", split=split, systems=systems)
     except (FreezeMismatch, ValueError, FileNotFoundError) as e:
         raise SystemExit(f"run_all refused: {e}") from e
     for r in asr["clips"]:
@@ -124,12 +137,13 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
     runs += [latency_cost.from_cache(c) for c in from_cache]
     lc = latency_cost.summarize(runs)
     return {"experiment": experiment, "date": date, "git_sha": _git("rev-parse", "HEAD"),
-            "git_dirty": bool(_git("status", "--porcelain")), "testset_hash": thash, "split": split,
+            "git_dirty": bool(_git("status", "--porcelain")), "testset_hash": thash, "split": split, "hardware": hw,
+            "latency_valid_for_kpi": hw["latency_valid_for_kpi"],
             "asr": asr, "direction": direction, "latency_cost": {**lc, "runs": runs},
-            "kpis": kpi_rows(asr, direction, lc)}
+            "kpis": kpi_rows(asr, direction, lc, latency_valid=hw["latency_valid_for_kpi"])}
 
 
-def main(argv: Sequence[str] | None = None) -> Path:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--experiment", required=True, help="e.g. baseline, smoke, R1-...")
     ap.add_argument("--root", type=Path, help="default: bench/ (bench/fixtures/smoke for --experiment smoke)")
@@ -137,9 +151,18 @@ def main(argv: Sequence[str] | None = None) -> Path:
     ap.add_argument("--from-cache", type=Path, nargs="*", default=[], help="cache/<video_id> dirs for latency/cost")
     ap.add_argument("--out-dir", type=Path, default=BENCH / "results")
     ap.add_argument("--date", default=dt.date.today().isoformat())
-    a = ap.parse_args(argv)
-    root = a.root or (SMOKE_ROOT if a.experiment == "smoke" else BENCH)
-    res = run(root.resolve(), a.experiment, split=a.split, from_cache=a.from_cache, date=a.date)
+    ap.add_argument("--testset", type=Path, help="default: <root>/testset; for non-smoke runs $VAC_TESTSET_DIR wins")
+    ap.add_argument("--systems", nargs="*", default=None, help="e.g. ours whisper-large-v3 capcut (default: all)")
+    compute.add_compute_args(ap)
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> Path:
+    a = compute.resolve(build_parser().parse_args(argv))
+    root = (a.root or (SMOKE_ROOT if a.experiment == "smoke" else BENCH)).resolve()
+    testset = a.testset or (root / "testset" if a.experiment == "smoke" or a.root else compute.testset_dir())
+    res = run(root, a.experiment, split=a.split, from_cache=a.from_cache, date=a.date, testset=testset,
+              systems=a.systems, device=a.device, compute_type=a.compute_type)
     print_table(res)
     a.out_dir.mkdir(parents=True, exist_ok=True)
     out = a.out_dir / f"{a.date}_{a.experiment}.json"

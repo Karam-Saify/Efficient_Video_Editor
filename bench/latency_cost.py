@@ -24,6 +24,7 @@ Summary (`summarize`):
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 from collections.abc import Iterable, Mapping, Sequence
@@ -31,6 +32,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from bench import compute
 from src.cost.model import TOKEN_CLASSES, compute_cost, percentile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,14 +100,18 @@ def from_cache(cache_dir: Path) -> dict[str, Any]:
             "ai_tokens": tokens, "source": f"cache timings.json ({cache_dir.name})"}
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    import argparse
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", type=Path, nargs="*", default=[])
     ap.add_argument("--from-cache", type=Path, nargs="*", default=[])
-    a = ap.parse_args(argv)
+    compute.add_compute_args(ap)
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    a = compute.resolve(build_parser().parse_args(argv))
     recs = read_runs(a.runs) + [from_cache(c) for c in a.from_cache]
-    print(json.dumps(summarize(recs), indent=1))
+    print(json.dumps({**summarize(recs), "hardware": compute.hardware(a.device, a.compute_type)}, indent=1))
 
 
 if __name__ == "__main__":

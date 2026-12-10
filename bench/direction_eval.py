@@ -255,10 +255,17 @@ def evaluate_lines(lines: Iterable[str]) -> dict[str, Any]:
             "pct_correct": 100 * good / len(mixed) if mixed else None, "rows": rows}
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def build_parser() -> argparse.ArgumentParser:
+    from bench import compute
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("lines_file", type=Path, help="UTF-8 text, one caption line per line")
-    a = ap.parse_args(argv)
+    compute.add_compute_args(ap)  # recorded only: no model
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    from bench import compute
+    a = compute.resolve(build_parser().parse_args(argv))
     r = evaluate_lines(ln for ln in a.lines_file.read_text(encoding="utf-8").splitlines() if ln.strip())
     print(json.dumps({k: v for k, v in r.items() if k != "rows"}, ensure_ascii=False))
 

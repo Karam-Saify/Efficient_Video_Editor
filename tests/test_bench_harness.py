@@ -133,3 +133,21 @@ def test_real_testset_is_empty_until_founder_clips_arrive():
     # T-098: the committed real test set has headers only, so a baseline run must fail loudly today.
     with pytest.raises(SystemExit):
         run_all.main(["--experiment", "baseline", "--out-dir", "/nonexistent-never-written"])
+
+
+def test_run_all_systems_filter_and_hardware(ts, tmp_path, monkeypatch):
+    monkeypatch.delenv("VAC_TARGET_SERVER", raising=False)
+    p = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path), "--date", "d",
+                      "--systems", "ours", "capcut", "--device", "cuda"])
+    res = json.loads(p.read_text(encoding="utf-8"))
+    assert {r["system"] for r in res["asr"]["clips"]} == {"ours", "capcut"}
+    assert res["hardware"]["device"] == "cuda" and res["hardware"]["compute_type"] == "float16"
+    assert res["latency_valid_for_kpi"] is False
+    kpi = {k["kpi"]: k for k in res["kpis"]}
+    assert kpi["upload_to_export_s_p90"]["status"].startswith("info")  # never PASS/FAIL off the target server
+
+
+def test_run_all_baseline_reads_testset_from_env(ts, tmp_path, monkeypatch):
+    monkeypatch.setenv("VAC_TESTSET_DIR", str(ts / "testset"))
+    p = run_all.main(["--experiment", "baseline", "--out-dir", str(tmp_path), "--date", "d"])
+    assert json.loads(p.read_text(encoding="utf-8"))["testset_hash"] == compute_hash(ts / "testset")

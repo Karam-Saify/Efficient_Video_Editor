@@ -159,7 +159,9 @@ def _agg(rows: list[dict[str, Any]], total: int) -> dict[str, Any]:
             "wer": we / wn if wn else None, "cer": ce / cn if cn else None}
 
 
-def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str = "heldout") -> dict[str, Any]:
+def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str = "heldout",
+             systems: Sequence[str] | None = None) -> dict[str, Any]:
+    """`systems`: restrict to these names (a name with no hypothesis directory scores as all-missing)."""
     manifest = [m for m in read_manifest(testset) if m["split"] == split]
     labels = read_labels(testset)
     if not manifest:
@@ -168,7 +170,9 @@ def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str 
     if unlabeled:
         raise ValueError(f"clips without labels in LABELS.csv: {unlabeled}")
     clips: list[dict[str, Any]] = []
-    for system, sdir in system_dirs(hyp_dir, competitors_dir).items():
+    found = system_dirs(hyp_dir, competitors_dir)
+    chosen = found if systems is None else {s: found.get(s, hyp_dir / s) for s in systems}
+    for system, sdir in chosen.items():
         for m in manifest:
             row: dict[str, Any] = {"system": system, "clip_id": m["clip_id"], "tag": m["tag"]}
             hp = find_hypothesis(sdir, m["clip_id"])
@@ -190,14 +194,22 @@ def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str 
     return {"split": split, "clips": clips, "tags": tags}
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def build_parser() -> argparse.ArgumentParser:
+    from bench import compute
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--testset", type=Path, default=Path("bench/testset"))
+    ap.add_argument("--testset", type=Path, default=None, help="default: $VAC_TESTSET_DIR or bench/testset")
     ap.add_argument("--hyp-dir", type=Path, default=Path("bench/hyp"))
     ap.add_argument("--competitors-dir", type=Path, default=Path("bench/competitors"))
     ap.add_argument("--split", choices=SPLITS, default="heldout")
-    a = ap.parse_args(argv)
-    res = evaluate(a.testset, a.hyp_dir, a.competitors_dir, split=a.split)
+    ap.add_argument("--systems", nargs="*", default=None, help="default: all found")
+    compute.add_compute_args(ap)  # recorded only: scoring runs no model
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    from bench import compute
+    a = compute.resolve(build_parser().parse_args(argv))
+    res = evaluate(a.testset or compute.testset_dir(), a.hyp_dir, a.competitors_dir, split=a.split, systems=a.systems)
     print(json.dumps(res["tags"], ensure_ascii=False, indent=1))
 
 

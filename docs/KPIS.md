@@ -16,13 +16,20 @@ today (`test set not frozen`). The only results file is `bench/results/2026-12-1
 | WER (whisper-large-v3 plain, competitors) | Same as WER, per system: `bench/hyp/whisper-large-v3/`, `bench/competitors/<tool>/<clip_id>.srt` | not measured | reference points, not targets | `bench/asr_eval.py` |
 | Caption direction correct | % of mixed-script caption lines (≥1 strong L and ≥1 strong R/AL) whose visible characters come out in the same visual order as the Unicode Bidi Algorithm gives at the **majority-script** base direction (strong-character count; ties → LTR). The rendered order uses the renderer's base direction: the first strong character outside isolates (libass `Encoding: -1`). Checked against libfribidi in tests | not measured | ≥ 95 % | `bench/direction_eval.py` |
 | Fix-time | Founder time to correct an exported caption file to publishable. **No measurable proxy yet; escalated (H-0051 return)** | not measured | −50 % vs CapCut | none yet |
-| Upload→export time | Seconds from upload to finished export, successful attempts; p50 / p90 (target checked at p90) | not measured | ≤ 90 s | `bench/latency_cost.py` |
+| Upload→export time | Seconds from upload to finished export, successful attempts; p50 / p90 (target checked at p90). Valid only from the target CPU server (`latency_valid_for_kpi`) | not measured | ≤ 90 s | `bench/latency_cost.py` |
 | Preview time | Seconds to a playable preview, successful attempts; p50 / p90 | not measured | none set | `bench/latency_cost.py` |
 | Cost per export | USD per successful attempt, p50 / p90; plus ADR-0015 `cost_per_success_usd` (all spend incl. failures / successes) | not measured | ≤ $0.01 at p90 | `bench/latency_cost.py`, `docs/COST_BASELINE.md` |
 | AI tokens per export | Sum of the 4 token classes in `usage.jsonl` per successful attempt; p50 / p90 | not measured | none set | `bench/latency_cost.py` |
 | Export success rate | ok attempts / all attempts | not measured | ≥ 98 % | `bench/latency_cost.py` |
 
 ## Measurement notes
+- **Compute portability (Addendum A):** every bench script takes `--device cpu|cuda` and `--compute-type`
+  (default int8 on cpu, float16 on cuda). `run_all` also takes `--systems <list>`. Every results JSON has a
+  `hardware` block (GPU name or null, CPU model, cores, RAM, device, compute type) and `latency_valid_for_kpi`.
+  **Latency KPIs are valid only from the target CPU server**, so the flag is true only when `--device cpu` runs on
+  a host that sets `VAC_TARGET_SERVER=1`. Anywhere else (Codespace, Kaggle GPU), latency rows read
+  `info: not target server` and are for model comparison only. Paths come from env: `VAC_TESTSET_DIR` (test set,
+  default `bench/testset`) and `VAC_MODEL_CACHE` (whisper weights for `bench/transcribe.py`).
 - **Normalisation** (scoring only; the pipeline never normalises Arabic): NFC; remove invisible format chars (Cf);
   أ إ آ ٱ → ا; ى → ي; ة → ه; remove U+064B–U+0652 and U+0670; remove tatweel; punctuation → space; Latin
   lowercase; collapse whitespace. Digits are kept (Arabizi). research-lead to confirm against the R1 prereg.

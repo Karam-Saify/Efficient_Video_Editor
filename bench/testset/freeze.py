@@ -63,12 +63,20 @@ def verify(testset: Path) -> str:
     return got
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def build_parser() -> argparse.ArgumentParser:
+    from bench import compute
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--testset", type=Path, default=Path("bench/testset"))
+    ap.add_argument("--testset", type=Path, default=None, help="default: $VAC_TESTSET_DIR or bench/testset")
     ap.add_argument("--check", action="store_true", help="verify only, do not write")
-    a = ap.parse_args(argv)
-    print(verify(a.testset) if a.check else freeze(a.testset))
+    compute.add_compute_args(ap)  # uniform CLI; hashing uses no model
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    from bench import compute
+    a = compute.resolve(build_parser().parse_args(argv))
+    ts = a.testset or compute.testset_dir()
+    print(verify(ts) if a.check else freeze(ts))
 
 
 if __name__ == "__main__":
