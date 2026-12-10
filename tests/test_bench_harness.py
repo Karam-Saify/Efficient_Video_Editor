@@ -1,0 +1,135 @@
+"""H-0051: testset freeze, latency_cost and run_all end to end on the smoke fixture."""
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from bench import run_all
+from bench.latency_cost import from_cache, summarize
+from bench.testset.freeze import FreezeMismatch, compute_hash, freeze, verify
+
+SMOKE = Path(__file__).resolve().parents[1] / "bench" / "fixtures" / "smoke"
+
+
+@pytest.fixture
+def ts(tmp_path: Path) -> Path:
+    d = tmp_path / "smoke"
+    shutil.copytree(SMOKE, d)
+    return d
+
+
+# ---- freeze ----
+def test_committed_smoke_freeze_matches():
+    assert verify(SMOKE / "testset") == (SMOKE / "testset" / "FROZEN.sha256").read_text().split()[0]
+
+
+def test_hash_is_deterministic_and_covers_every_input(ts):
+    t = ts / "testset"
+    h = compute_hash(t)
+    assert h == compute_hash(t)
+    for rel in ("MANIFEST.csv", "LABELS.csv", "clips/c03.bin"):
+        p = t / rel
+        orig = p.read_bytes()
+        p.write_bytes(orig + b"\n")  # a trailing newline is still a valid CSV
+        assert compute_hash(t) != h, rel
+        p.write_bytes(orig)
+    assert compute_hash(t) == h
+
+
+def test_verify_refuses_mismatch_and_missing_freeze(ts):
+    t = ts / "testset"
+    (t / "clips" / "c01.bin").write_bytes(b"tampered")
+    with pytest.raises(FreezeMismatch, match="mismatch"):
+        verify(t)
+    (t / "FROZEN.sha256").unlink()
+    with pytest.raises(FreezeMismatch, match="not frozen"):
+        verify(t)
+    freeze(t)
+    assert verify(t) == compute_hash(t)
+
+
+def test_missing_clip_file_is_loud(ts):
+    (ts / "testset" / "clips" / "c02.bin").unlink()
+    with pytest.raises(FileNotFoundError, match="c02.bin"):
+        compute_hash(ts / "testset")
+
+
+# ---- latency_cost ----
+def test_summarize_percentiles_and_success_rate():
+    recs = [{"clip_id": f"r{i}", "ok": i != 3, "upload_to_export_s": float(i), "preview_s": None,
+             "cost_usd": 0.001 * i, "ai_tokens": 100 * i} for i in range(1, 6)]
+    s = summarize(recs)
+    assert s["success_rate"] == pytest.approx(0.8)
+    assert s["exports_total"] == 5
+    # successful runs only: [1, 2, 4, 5] -> median 3.0, nearest-rank p90 = 5
+    assert s["upload_to_export_s"] == {"n": 4, "p50": 3.0, "p90": 5.0}
+    assert s["preview_s"] == {"n": 0, "p50": None, "p90": None}  # not measured, never zero
+
+
+def test_summarize_empty_is_not_measured():
+    s = summarize([])
+    assert s["success_rate"] is None and s["upload_to_export_s"]["p50"] is None
+
+
+def test_from_cache_reads_timings_and_usage(tmp_path):
+    c = tmp_path / "vid-abc"
+    c.mkdir()
+    stage = {"wall_s": 10.0, "cpu_s": 3600.0, "peak_rss_mb": 1024.0}
+    (c / "timings.json").write_text(json.dumps({"schema": "timings/1", "stages": {"ingest": stage, "render": stage}}))
+    r = from_cache(c)
+    assert r["upload_to_export_s"] == 20.0 and r["ok"] is True and r["ai_tokens"] == 0
+    assert r["cost_usd"] > 0 and r["preview_s"] is None
+    (c / "usage.jsonl").write_text(json.dumps({"input_tokens": 5, "output_tokens": 7, "cache_read_input_tokens": 0,
+                                               "cache_creation_input_tokens": 0, "ok": True}) + "\n")
+    assert from_cache(c)["ai_tokens"] == 12
+
+
+def test_from_cache_without_render_is_a_failed_export(tmp_path):
+    c = tmp_path / "vid"
+    c.mkdir()
+    (c / "timings.json").write_text(json.dumps({"stages": {"ingest": {"wall_s": 1, "cpu_s": 1, "peak_rss_mb": 1}}}))
+    assert from_cache(c)["ok"] is False
+
+
+# ---- run_all ----
+def test_run_all_smoke_writes_results(ts, tmp_path, capsys):
+    out = tmp_path / "results"
+    path = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(out), "--date", "2026-12-10"])
+    assert path == out / "2026-12-10_smoke.json"
+    res = json.loads(path.read_text(encoding="utf-8"))
+    assert res["experiment"] == "smoke" and len(res["git_sha"]) == 40
+    assert res["testset_hash"] == compute_hash(ts / "testset")
+    assert {r["system"] for r in res["asr"]["clips"]} == {"ours", "whisper-large-v3", "capcut"}
+    assert res["latency_cost"]["exports_total"] == 3
+    kpi = {k["kpi"]: k for k in res["kpis"]}
+    assert kpi["fix_time_s"]["value"] is None  # no proxy yet: reported as not measured
+    assert "KPI" in capsys.readouterr().out
+
+
+def test_run_all_is_deterministic_for_same_input(ts, tmp_path):
+    a = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "a"), "--date", "d"])
+    b = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "b"), "--date", "d"])
+    assert a.read_bytes() == b.read_bytes()
+
+
+def test_run_all_refuses_hash_mismatch(ts, tmp_path):
+    (ts / "testset" / "LABELS.csv").write_text("clip_id,start_s,end_s,text\nc01,0,1,changed\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="hash mismatch"):
+        run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path)])
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_run_all_refuses_empty_labels(ts, tmp_path):
+    (ts / "testset" / "LABELS.csv").write_text("clip_id,start_s,end_s,text\n", encoding="utf-8")
+    freeze(ts / "testset")  # even a correctly frozen empty label file must not produce a result
+    with pytest.raises(SystemExit, match="LABELS.csv is empty"):
+        run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path)])
+
+
+def test_real_testset_is_empty_until_founder_clips_arrive():
+    # T-098: the committed real test set has headers only, so a baseline run must fail loudly today.
+    with pytest.raises(SystemExit):
+        run_all.main(["--experiment", "baseline", "--out-dir", "/nonexistent-never-written"])
