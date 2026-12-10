@@ -106,7 +106,7 @@ Open by owner: assurance-lead 4, creative-lead 2, engineering-lead 44, founder 1
 ## E17 Research-measured improvements (ADR-0030, branches `research/*`)
 | ID | Item | Owner | Status | Evidence | Updated |
 |---|---|---|---|---|---|
-| T-088 | Step 0 harness: bench/testset manifest+hash, asr_eval, direction_eval, latency_cost, run_all, docs/KPIS.md | engineering-lead | Doing | H-0051 | 2026-12-10 |
+| T-088 | Step 0 harness: bench/testset manifest+hash, asr_eval, direction_eval, latency_cost, run_all, docs/KPIS.md | engineering-lead | Parked (ACCEPT H-0057; N5 manifest-id rule due before intake) | H-0051..H-0057 | 2026-12-10 |
 | T-089 | BASELINE run recorded (ours, whisper large-v3, CapCut) | engineering-lead | Blocked | needs T-098 | 2026-12-10 |
 | T-090 | docs/research/TRIAGE.md: 120 papers → Use-now / Later / Skip | research-lead | Todo | — | 2026-12-10 |
 | T-091 | R1 dialect-aware ASR choice (#69, #70) | engineering-lead | Todo | after T-089 | 2026-12-10 |
