@@ -42,6 +42,8 @@
    },
    {
     "clip_id": "c05",
+    "ref_chars": 14,
+    "ref_words": 3,
     "status": "missing",
     "system": "ours",
     "tag": "arabizi"
@@ -151,7 +153,25 @@
     "word_errors": 0
    }
   ],
-  "split": "heldout",
+  "paired_vs_capcut": {
+   "clips_both_scored": 3,
+   "clips_total": 4,
+   "coverage": 0.75,
+   "missing": {
+    "capcut": [],
+    "ours": [
+     "c05"
+    ]
+   },
+   "ratio": 1.0,
+   "reference": "capcut",
+   "system": "ours",
+   "word_errors": {
+    "capcut": 4,
+    "ours": 4
+   }
+  },
+  "split": "dev",
   "tags": [
    {
     "cer": 0.0,
@@ -301,7 +321,7 @@
  },
  "experiment": "smoke",
  "git_dirty": false,
- "git_sha": "5bee7b8353257638f4becefa7febd35f7b0f1e3a",
+ "git_sha": "7e73ccdd461768b62f82386ff2d5d6aff5c0814b",
  "hardware": {
   "compute_type": "int8",
   "cpu_cores": 2,
@@ -324,8 +344,13 @@
   },
   {
    "kpi": "wer_ratio_vs_capcut",
-   "status": "PASS",
-   "value": 0.325
+   "status": "FAIL",
+   "value": 1.0
+  },
+  {
+   "kpi": "wer_ratio_coverage",
+   "status": "FAIL",
+   "value": 0.75
   },
   {
    "kpi": "cer_ours",
@@ -469,6 +494,6 @@
   }
  },
  "latency_valid_for_kpi": false,
- "split": "heldout",
- "testset_hash": "910f2601bf20e5c69d2cc9ab10d07c63d1f2441b24adfd987cd5c3fea549423f"
+ "split": "dev",
+ "testset_hash": "9284d6b99c3f7cde7f0777feb03687473106aee1ff8dadba4a52066cd07d2201"
 }
