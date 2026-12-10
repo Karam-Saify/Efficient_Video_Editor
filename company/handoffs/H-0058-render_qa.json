@@ -1,0 +1,101 @@
+{
+ "date": "2026-12-10",
+ "brief": "H-0058",
+ "source": "quarantine/dev/Download (5).mp4 (ADR-0006 dev-only, not committed)",
+ "render": "Studio preview 540x960 ultrafast crf 28, caption position auto (top band), style clean",
+ "reproduce": [
+  ".venv/bin/python scripts/caption_qa.py \"quarantine/dev/Download (5).mp4\" --lines ar --animation pop --name ar_mixed --frame-text \"هيدا c'est parfait\" --frame-text \"this is تمام يا زلمة\" --frame-text \"شوفوا الـ Lexus الجديدة\"",
+  ".venv/bin/python scripts/caption_qa.py \"quarantine/dev/Download (5).mp4\" --lines ar --animation karaoke --name ar_karaoke --frame-text \"this is تمام يا زلمة\" --frame-text \"السعر الحقيقي هون\" --frame-text \"Link in bio يا شباب\""
+ ],
+ "frames": [
+  {
+   "clip": "ar_mixed",
+   "frame": 1,
+   "t_ms": 5710,
+   "text": "هيدا c'est parfait",
+   "connected": "pass",
+   "rtl": "pass",
+   "mixed": "pass",
+   "readable": "pass",
+   "safe_zone": "pass",
+   "note": "LTR majority: هيدا left, c'est parfait right; joined; thin outline ok",
+   "png": "out/qa/2026-12-10/ar_mixed_1.png",
+   "viewed": "out/qa/2026-12-10/ar_mixed_zoom_all.png (3x crop of caption band)"
+  },
+  {
+   "clip": "ar_mixed",
+   "frame": 2,
+   "t_ms": 8920,
+   "text": "this is تمام يا زلمة",
+   "connected": "pass",
+   "rtl": "pass",
+   "mixed": "pass",
+   "readable": "pass",
+   "safe_zone": "pass",
+   "note": "RTL majority: 'this is' rightmost; Arabic joined, order right",
+   "png": "out/qa/2026-12-10/ar_mixed_2.png",
+   "viewed": "out/qa/2026-12-10/ar_mixed_zoom_all.png (3x crop of caption band)"
+  },
+  {
+   "clip": "ar_mixed",
+   "frame": 3,
+   "t_ms": 1840,
+   "text": "شوفوا الـ Lexus الجديدة",
+   "connected": "pass",
+   "rtl": "pass",
+   "mixed": "pass",
+   "readable": "pass",
+   "safe_zone": "pass",
+   "note": "RTL: شوفوا right, Lexus not reversed, الجديدة left",
+   "png": "out/qa/2026-12-10/ar_mixed_3.png",
+   "viewed": "out/qa/2026-12-10/ar_mixed_zoom_all.png (3x crop of caption band)"
+  },
+  {
+   "clip": "ar_karaoke",
+   "frame": 1,
+   "t_ms": 8920,
+   "text": "this is تمام يا زلمة",
+   "connected": "pass",
+   "rtl": "pass",
+   "mixed": "pass",
+   "readable": "pass",
+   "safe_zone": "pass",
+   "note": "karaoke highlight on تمام keeps joining; RTL order correct",
+   "png": "out/qa/2026-12-10/ar_karaoke_1.png",
+   "viewed": "out/qa/2026-12-10/ar_karaoke_zoom_all.png (3x crop of caption band)"
+  },
+  {
+   "clip": "ar_karaoke",
+   "frame": 2,
+   "t_ms": 390,
+   "text": "السعر الحقيقي هون",
+   "connected": "pass",
+   "rtl": "pass",
+   "mixed": "pass",
+   "readable": "pass",
+   "safe_zone": "pass",
+   "note": "pure Arabic RTL; highlight الحقيقي; letters joined",
+   "png": "out/qa/2026-12-10/ar_karaoke_2.png",
+   "viewed": "out/qa/2026-12-10/ar_karaoke_zoom_all.png (3x crop of caption band)"
+  },
+  {
+   "clip": "ar_karaoke",
+   "frame": 3,
+   "t_ms": 7500,
+   "text": "Link in bio يا شباب",
+   "connected": "pass",
+   "rtl": "pass",
+   "mixed": "pass",
+   "readable": "pass",
+   "safe_zone": "pass",
+   "note": "LTR majority; Arabic run يا شباب reads RTL inside",
+   "png": "out/qa/2026-12-10/ar_karaoke_3.png",
+   "viewed": "out/qa/2026-12-10/ar_karaoke_zoom_all.png (3x crop of caption band)"
+  }
+ ],
+ "summary": {
+  "ar_mixed": "PASS 15/15 (pop; majority direction via LRM/RLM visible in frames 1-2)",
+  "ar_karaoke": "PASS 15/15 (karaoke; marks survive per-word events)"
+ },
+ "limits": "540x960 preview frames, not 1080x1920 export; frames taken at 50% of the caption (pop already settled); one dev clip only; creative-lead to confirm."
+}

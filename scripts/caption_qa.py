@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.tools import set_caption_animation, set_caption_position  # noqa: E402
-from src.bidi import first_strong_dir, strong_counts  # noqa: E402
+from src.bidi import majority_dir, strong_counts  # noqa: E402
 from src.captions import captions_from_words, words_from_transcript  # noqa: E402
 from src.common import ROOT, cache_dir, probe, video_id  # noqa: E402
 from src.edit.ops import EditContext  # noqa: E402
@@ -31,7 +31,7 @@ from src.render import render  # noqa: E402
 from src.validate import validate  # noqa: E402
 
 TEST_LINES = ["السعر الحقيقي هون", "شوفوا الـ Lexus الجديدة", "yalla 3al shop", "هيدا c'est parfait",
-              "يا جماعة هيدا أحلى عرض", "Link in bio يا شباب"]
+              "يا جماعة هيدا أحلى عرض", "Link in bio يا شباب", "this is تمام يا زلمة"]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lines", choices=["asr", "ar"], default="asr")
     ap.add_argument("--seconds", type=int, default=30)
     ap.add_argument("--name", required=True)
+    ap.add_argument("--frame-text", action="append", default=[],
+                    help="H-0058: take a frame from the first caption with exactly this text (repeatable)")
     a = ap.parse_args(argv)
     src = Path(a.source)
     tr = json.loads(next(cache_dir(video_id(src)).glob("transcript*.json")).read_text(encoding="utf-8"))
@@ -52,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     caps = captions_from_words(words, clips, "s1", words_out=True)
     if a.lines == "ar":
         caps = [{**c, "text": TEST_LINES[i % len(TEST_LINES)],
-                 "dir": first_strong_dir(TEST_LINES[i % len(TEST_LINES)])} for i, c in enumerate(caps)]
+                 "dir": majority_dir(TEST_LINES[i % len(TEST_LINES)])} for i, c in enumerate(caps)]
         for c in caps:
             c.pop("words")
     caps = [{**c, "style": a.style} for c in caps]
@@ -78,6 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     mixed = max(caps, key=lambda c: min(strong_counts(c["text"])))
     later = caps[len(caps) // 2]
     picks = [(caps[0], 0.5), (mixed, 0.5), (later, 0.4)]
+    if a.frame_text:
+        picks = [(next(c for c in caps if c["text"] == x), 0.5) for x in a.frame_text]
     frames = []
     for n, (c, f) in enumerate(picks, 1):
         t = c["start_ms"] + round((c["end_ms"] - c["start_ms"]) * f)
