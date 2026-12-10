@@ -102,3 +102,9 @@
 - Evidence: commits 7848d67..05377f7 on proto/studio; pytest 491 passed, 8 skipped; ruff clean.
 - Learned: FastAPI treats an empty form field as missing, so it gets the default. An upload limit needs ASGI middleware because Starlette spools the multipart body before the handler runs.
 - Next: Assurance re-check of fix 1, then merge.
+
+### 2026-12-10 · H-0051 · T2 · DONE (2 escalations to research-lead)
+- Did: Step 0 harness in `bench/`: normalize_ar, asr_eval (WER/CER per clip/tag/system), direction_eval (stdlib UBA subset), latency_cost (p50/p90, ADR-0015 cost/success), testset freeze-by-hash, run_all, transcribe; Addendum A (--device/--compute-type, --systems, hardware block, latency_valid_for_kpi, VAC_* env); docs/KPIS.md all "not measured".
+- Evidence: company/handoffs/H-0051-return.md; pytest 663 passed + 8 skipped; ruff clean; bench/results/2026-12-10_smoke.json; commits 27c04f3..20e0957 on research/step0-harness (pushed).
+- Learned: libfribidi via ctypes (fribidi_log2vis with the V->L map, not its shaped output) is a free oracle for bidi order; majority-by-characters judges "بدي اعمل download" LTR, so the KPI unit must be fixed in the prereg; a class named Test* in a test import gets collected by pytest.
+- Next: Assurance review; research-lead locks majority unit + fix-time proxy; baseline after T-098 clips.
