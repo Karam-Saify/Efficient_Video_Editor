@@ -278,10 +278,6 @@
  "date": "2026-12-10",
  "direction": {
   "capcut": {
-   "incorrect_lines": [
-    "download بدي اعمل للملف",
-    "merci كتير حبيبي"
-   ],
    "lines_correct": 0,
    "lines_mixed": 2,
    "lines_total": 4,
@@ -289,10 +285,6 @@
    "pct_correct": 0.0
   },
   "ours": {
-   "incorrect_lines": [
-    "بدي اعمل download",
-    "merci كثير حبيبي"
-   ],
    "lines_correct": 0,
    "lines_mixed": 2,
    "lines_total": 5,
@@ -300,7 +292,6 @@
    "pct_correct": 0.0
   },
   "whisper-large-v3": {
-   "incorrect_lines": [],
    "lines_correct": 0,
    "lines_mixed": 0,
    "lines_total": 4,
@@ -309,8 +300,8 @@
   }
  },
  "experiment": "smoke",
- "git_dirty": true,
- "git_sha": "36bb96ecd195c868cf3b184b1d95f30fbe6381d5",
+ "git_dirty": false,
+ "git_sha": "5bee7b8353257638f4becefa7febd35f7b0f1e3a",
  "hardware": {
   "compute_type": "int8",
   "cpu_cores": 2,
