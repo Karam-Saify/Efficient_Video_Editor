@@ -13,7 +13,7 @@ import pytest
 from src.presets import CAPTION_PRESETS
 
 BENCH = Path(__file__).resolve().parents[2] / "bench"
-HARNESS_DIRS = {"testset", "results", "fixtures", "competitors", "hyp", "runs", "__pycache__"}
+HARNESS_DIRS = {"kaggle", "testset", "results", "fixtures", "competitors", "hyp", "runs", "__pycache__"}
 CODE = sorted([*BENCH.glob("*.js"), BENCH / "index.html"])
 README = (BENCH / "README.md").read_text(encoding="utf-8")
 URL_RE = re.compile(r"https?://[^\s\"'`)<>]+")

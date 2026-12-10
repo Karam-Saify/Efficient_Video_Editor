@@ -1,0 +1,5 @@
+# Bench on Kaggle (H-0052): the minimum the bench needs on top of Kaggle's image, same pins as requirements.txt.
+# Only faster-whisper + ctranslate2: the full runtime lock (numpy, av, opencv, ...) would replace Kaggle's
+# preinstalled packages next to torch/CUDA. The notebook records `pip freeze` beside every results file.
+faster-whisper==1.2.1
+ctranslate2==4.9.0

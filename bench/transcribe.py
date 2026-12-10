@@ -1,6 +1,6 @@
 """Produce ASR hypotheses for the bench: <hyp_dir>/<system>/<clip_id>.json (H-0051 + Addendum A).
 
-    python -m bench.transcribe --system ours|whisper-large-v3 [--split heldout] [--device cuda]
+    python -m bench.transcribe --system ours|whisper-large-v3 [--split dev|heldout] [--device cuda]
 
 Systems: `ours` = the pipeline's ASR (src.ingest defaults: large-v3-turbo, auto language, beam 5, word timestamps,
 VAD); `whisper-large-v3` = plain large-v3 with the same decode settings. Same JSON as src.ingest's transcript, plus
@@ -64,7 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--system", choices=tuple(SYSTEMS), required=True)
     ap.add_argument("--testset", type=Path, default=None, help="default: $VAC_TESTSET_DIR or bench/testset")
     ap.add_argument("--hyp-dir", type=Path, default=compute.BENCH / "hyp")
-    ap.add_argument("--split", choices=SPLITS, default="heldout")
+    ap.add_argument("--split", choices=SPLITS, default="dev")  # H-0054: dev by default, like run_all
     compute.add_compute_args(ap)
     return ap
 
