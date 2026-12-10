@@ -1,3 +1,5 @@
+**HALT (2026-12-10, Founder): "stop everything". No build, research or agent work until the Founder clears this line. Reason: the edit-as-code cost idea was never checked against existing products (Remotion, Shotstack, Creatomate, JSON2Video, Descript); the commit-or-kill question is open. H-0058 stopped mid-run (mvp/integrate at 3a2da88 pushed; uncommitted UI + tests/ui left in .claude/worktrees/mvp-integrate, unreviewed).**
+
 # STATE: single source of truth
 <!-- The Operator updates this at the end of every session (/close). Keep it under 60 lines.
      If a HALT line exists at the very top, ALL work stops until the Founder clears it. -->
