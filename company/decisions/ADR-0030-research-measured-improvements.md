@@ -19,3 +19,11 @@ held-out clips. No new product features.
 - The 10 Dec MVP freeze (ADR-0029) is closed; unmerged step3/step2b work stays on its branches and is integrated only if an R-experiment needs it (R6 builds on step3's direction marks).
 - Blocked until the Founder supplies the 20 tagged clips + hand-corrected LABELS.csv: every ASR baseline. Harness and triage proceed now.
 - Input substitution: the paper list arrived as `studio_data/research_data.txt` (TSV), copied to `docs/research/papers.tsv`, not `papers.xlsx`. No PDFs yet: triage works from title + "Why it matters".
+
+## Addendum 1 (Operator, delegated, 2026-12-10): held-out runs (H-0053 F4)
+- A held-out keep/drop run is NOT a T3 gate (too heavy for 8+ experiments) but is custody-controlled under I-6:
+  run only by assurance-lead, from a held-out label file builders cannot read by default, exactly ONE scored run per experiment,
+  logged in `data/heldout/ACCESS_LOG.md` (date, experiment, git sha, testset hash, results file). A second held-out run for the same
+  experiment needs a written reason in the log. Builders tune on dev only.
+- Public repo: no clip-derived text in git (H-0053 F1); results JSON hold ids, counts and metrics only.
+- Upload→export target is judged at p90.
