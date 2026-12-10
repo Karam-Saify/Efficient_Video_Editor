@@ -114,3 +114,9 @@
 - Evidence: company/handoffs/H-0054-return.md; pytest 702 passed + 8 skipped; ruff clean; smoke ratio 0.325 PASS -> 1.0 FAIL (cov 0.75); notebook dry run in tests/test_bench_kaggle.py; commits 7e73ccd, d6bdc83, 7720ad1, eea7956 (pushed).
 - Learned: an unpaired corpus ratio rewards a system for failing on hard clips; a notebook can be tested without nbformat/nbclient by keeping cells magic-free and exec'ing them with a DRY_RUN env; the full runtime lock cannot go to Kaggle (Python >= 3.12, numpy next to torch), so pin only faster-whisper + ctranslate2 and record pip freeze.
 - Next: Assurance review; 1-clip Kaggle dev run to verify ctranslate2/CUDA; F5 dirty-tree refusal.
+
+### 2026-12-10 · H-0056 · T2 · DONE
+- Did: H-0055 N1(a) (held-out needs VAC_HELDOUT_OK=1 + test set = $VAC_TESTSET_DIR outside the repo; run_all, transcribe, asr_eval), N1(b) (in-repo test sets dev-only, `require_dev_only`; smoke fixture dev-only, hash 6cdd8ee25e40; c04 moved to tests/fixtures/bench_heldout), N1(c) (Kaggle EXPECTED_TESTSET_HASH defaults to committed dev-only hash), N2 (value rule per allowlisted path, known keys/systems, from_cache publishes hash suffix), N3 (dirty tree deny by default: only smoke/dev-*).
+- Evidence: company/handoffs/H-0056-return.md; pytest 793 passed + 8 skipped; ruff clean; adv3.py no "PASSED (leak)"; adv2.py Baseline/r1-asr/final refused dirty; smoke JSON byte-identical rerun at 912ff34; commits 912ff34, 6769945.
+- Learned: a results JSON that records git_sha must be regenerated in its own commit after the code commit (an amend orphans the sha); a refused run should create its out dir only after every check.
+- Next: Assurance re-verify (H-0057); Assurance freezes dev-only bench/testset at intake; baseline.
