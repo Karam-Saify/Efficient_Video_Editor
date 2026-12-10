@@ -132,7 +132,7 @@ def test_check_params_rejects_unknown_op_param_and_enum() -> None:
         check_params("auto_edit", {"x": 1})
     assert check_params("auto_zoom", {}) == {"intensity": "medium"}
     assert set(STUDIO_OPS) == {"auto_edit", "set_caption_style", "auto_zoom", "apply_recipe", "set_look",
-                               "set_caption_position"}
+                               "set_caption_position", "set_caption_animation"}
 
 
 # ---- HTTP flow ------------------------------------------------------------------------------------------------
@@ -372,7 +372,9 @@ def test_caption_position_op_manual_and_auto(client: TestClient, clip: Path) -> 
         return r.json()
 
     top = pos("top")
-    assert top["project"]["summary"]["caption_layout"] == {"position": "top", "auto": False}
+    lay = top["project"]["summary"]["caption_layout"]
+    assert {k: lay[k] for k in ("position", "auto")} == {"position": "top", "auto": False}
+    assert lay["contrast"]["text"] in ("#FFFFFF", "#111111") and 0 <= lay["contrast"]["band_luma"] <= 1  # H-0049
     assert top["note"]["vars"] == {"position": "top", "why": {"key": "why.pos_manual", "vars": {}}}
     auto = pos("auto")["project"]["summary"]["caption_layout"]
     assert auto["auto"] is True and auto["position"] in ("top", "middle", "bottom")
@@ -419,3 +421,26 @@ def test_every_ui_label_has_an_arabic_string() -> None:
                                   "pos_manual")}
     need |= {f"note.{op}" for op in STUDIO_OPS} | {"note.auto_edit_pos", "tool.look", "look.before", "look.after"}
     assert need - keys == set()
+
+
+def test_caption_animation_op_is_undoable_with_a_note(client: TestClient, clip: Path) -> None:  # H-0049
+    pid = _upload(client, clip)
+
+    def anim(a: Any) -> Any:
+        return client.post(f"/api/projects/{pid}/ops", json={"op": "set_caption_animation", "params": {"animation": a}})
+
+    r = anim("karaoke")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["project"]["summary"]["caption_animation"] == "karaoke"
+    assert body["note"] == {"key": "note.set_caption_animation",
+                            "vars": {"anim": "karaoke", "count": body["project"]["summary"]["captions"]}}
+    assert _wait(client, body["job_id"])["status"] == "done"
+    assert anim("pop").json()["project"]["summary"]["caption_animation"] == "pop"
+    u = client.post(f"/api/projects/{pid}/undo").json()
+    assert u["project"]["summary"]["caption_animation"] == "karaoke"
+    u = client.post(f"/api/projects/{pid}/undo").json()
+    assert u["project"]["summary"]["caption_animation"] == "none"
+    for bad in ("bounce", "", 1, None, "Pop"):
+        r = anim(bad)
+        assert r.status_code == 400 and r.json()["error"]["code"] == "E_OP_PARAM", bad

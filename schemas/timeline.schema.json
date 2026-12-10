@@ -73,7 +73,22 @@
               "start_ms": { "$ref": "#/$defs/ms" },
               "end_ms": { "$ref": "#/$defs/ms" },
               "style": { "type": "string", "minLength": 1, "description": "Named style from the style guide, e.g. 'hook'." },
-              "dir": { "enum": ["rtl", "ltr"] }
+              "dir": { "enum": ["rtl", "ltr"] },
+              "words": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Per-word output times (H-0049), computed by code from ASR word times (src/captions.py, I-4). Used by caption_animation karaoke; the texts joined by one space must equal the caption text and every word must lie inside the caption (E_CAPTION_WORDS).",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["text", "start_ms", "end_ms"],
+                  "properties": {
+                    "text": { "type": "string", "minLength": 1 },
+                    "start_ms": { "$ref": "#/$defs/ms" },
+                    "end_ms": { "$ref": "#/$defs/ms" }
+                  }
+                }
+              }
             }
           }
         },
@@ -140,6 +155,15 @@
         }
       }
     },
+    "caption_animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "How every caption enters (H-0049), rendered as ASS override tags through libass for preview and export alike: none, pop (scale 85->104->100% in 160 ms), karaoke (word-by-word highlight; one event per word with the current word recoloured, from tracks.captions[].words or, without them, a character-length split computed by code), fade (120 ms in, 80 ms out), slide_up (40 px rise + fade in 180 ms).",
+      "properties": {
+        "type": { "enum": ["none", "pop", "karaoke", "fade", "slide_up"] }
+      }
+    },
     "caption_layout": {
       "type": "object",
       "additionalProperties": false,
@@ -148,6 +172,18 @@
       "properties": {
         "position": { "enum": ["top", "middle", "bottom"] },
         "auto": { "type": "boolean" },
+        "contrast": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["band_luma", "text", "outline"],
+          "description": "Auto contrast (H-0049, ADR-0029): text/outline colours picked by code (src/look.py contrast_colors) from the mean luma of the source frames under the caption band. Overrides the colours of outline presets (clean, hook); box presets keep their box.",
+          "properties": {
+            "band_luma": { "type": "number", "minimum": 0, "maximum": 1 },
+            "text": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+            "outline": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+            "highlight": { "type": "string", "pattern": "^#[0-9A-F]{6}$" }
+          }
+        },
         "text_density": {
           "type": "object",
           "additionalProperties": false,

@@ -377,6 +377,7 @@ class Studio:
                         "captions": len(caps), "caption_style": caps[0].get("style", "clean") if caps else None,
                         "zooms": [e["at_ms"] for e in effects if e.get("type") == "zoom"],
                         "look": tl.get("look"), "caption_layout": tl.get("caption_layout"),
+                        "caption_animation": tl.get("caption_animation", {}).get("type", "none"),
                         "recipe": tl.get("provenance", {}).get("recipe", {}).get("id")},
         }
 

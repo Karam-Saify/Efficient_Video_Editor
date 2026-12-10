@@ -102,3 +102,9 @@
 - Evidence: commits 7848d67..05377f7 on proto/studio; pytest 491 passed, 8 skipped; ruff clean.
 - Learned: FastAPI treats an empty form field as missing, so it gets the default. An upload limit needs ASGI middleware because Starlette spools the multipart body before the handler runs.
 - Next: Assurance re-check of fix 1, then merge.
+
+### 2026-11-29 · H-0049 · T2 · PARTIAL
+- Did: Step 2 fixes F1/F3/F4; caption_animation (karaoke/pop/fade/slide_up) + words + auto contrast schema/validator/render; set_caption_animation op + UI card; caption_qa.py.
+- Evidence: company/handoffs/H-0049-return.md; 592 passed, 8 skipped; ruff clean; 30 s preview with karaoke 6.5 s.
+- Learned: a downscaled 540 px frame makes a 7 px outline look thin, so zoom-crop before judging readability.
+- Next: view the AR frames + render_qa.json; phone screenshots; ruling on majority base direction.

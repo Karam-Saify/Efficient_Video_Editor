@@ -29,8 +29,12 @@ def to_render_model(tl: dict[str, Any]) -> dict[str, Any]:
     }
     caps = tl["tracks"].get("captions", [])
     if caps:
-        model["captions"] = {"items": [{"text": t["text"], "start": t["start_ms"] / 1000, "end": t["end_ms"] / 1000,
-                                        "style": t.get("style", DEFAULT_PRESET)} for t in caps]}
+        model["captions"] = {"items": [{"text": t["text"], "start_ms": t["start_ms"], "end_ms": t["end_ms"],
+                                        "start": t["start_ms"] / 1000, "end": t["end_ms"] / 1000,
+                                        "style": t.get("style", DEFAULT_PRESET),
+                                        **({"words": [dict(w) for w in t["words"]]} if t.get("words") else {})}
+                                       for t in caps]}
+        model["captions"]["animation"] = tl.get("caption_animation", {}).get("type", "none")
     effects = tl["tracks"].get("effects", [])
     if effects:
         model["zooms"] = [{"at": e["at_ms"] / 1000, "end": (e["at_ms"] + e["duration_ms"]) / 1000,
@@ -41,4 +45,6 @@ def to_render_model(tl: dict[str, Any]) -> dict[str, Any]:
                          "denoise": lk.get("denoise", False)}
     if "caption_layout" in tl:
         model["caption_position"] = tl["caption_layout"]["position"]
+        if "contrast" in tl["caption_layout"]:  # H-0049 auto contrast: colours picked by code from band luma
+            model["caption_contrast"] = dict(tl["caption_layout"]["contrast"])
     return model

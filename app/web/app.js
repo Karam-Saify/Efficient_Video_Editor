@@ -21,7 +21,9 @@ const T = {
     "error.generic": "Something went wrong", "export.done": "Exported {width}×{height}, {mb} MB",
     "tool.look": "Enhance lighting", "look.auto": "Auto", "look.brighter": "Brighter", "look.warm": "Warm",
     "look.cool": "Cool", "look.strength": "Strength", "look.before": "Before", "look.after": "After",
-    "caption.style": "Style", "caption.position": "Position",
+    "caption.style": "Style", "caption.position": "Position", "caption.animation": "Animation",
+    "anim.none": "None", "anim.pop": "Pop", "anim.karaoke": "Word by word", "anim.fade": "Fade", "anim.slide_up": "Slide up",
+    "note.set_caption_animation": "Caption animation: {anim} on {count} captions",
     "position.auto": "Auto", "position.top": "Top", "position.middle": "Middle", "position.bottom": "Bottom",
     "note.set_look": "Lighting {look} {strength}%: mid-tones {gamma}, contrast {contrast}, because {why}",
     "note.set_caption_position": "Captions moved to the {position}: {why}",
@@ -50,7 +52,9 @@ const T = {
     "error.generic": "حدث خطأ", "export.done": "تم التصدير {width}×{height}، {mb} ميغابايت",
     "tool.look": "تحسين الإضاءة", "look.auto": "تلقائي", "look.brighter": "أكثر سطوعًا", "look.warm": "دافئ",
     "look.cool": "بارد", "look.strength": "القوة", "look.before": "قبل", "look.after": "بعد",
-    "caption.style": "النمط", "caption.position": "الموضع",
+    "caption.style": "النمط", "caption.position": "الموضع", "caption.animation": "الحركة",
+    "anim.none": "بدون", "anim.pop": "قفزة", "anim.karaoke": "كلمة بكلمة", "anim.fade": "تلاشٍ", "anim.slide_up": "صعود",
+    "note.set_caption_animation": "حركة الترجمة: {anim} على {count} سطرًا",
     "position.auto": "تلقائي", "position.top": "أعلى", "position.middle": "وسط", "position.bottom": "أسفل",
     "note.set_look": "الإضاءة {look} {strength}٪: الدرجات المتوسطة {gamma}، التباين {contrast}، لأن {why}",
     "note.set_caption_position": "نُقلت الترجمة إلى {position}: {why}",
@@ -70,7 +74,7 @@ const $ = (id) => document.getElementById(id);
 const S = { ui: "en", pid: null, project: null, busy: false };
 try { S.ui = localStorage.getItem("studio.ui") || ((navigator.language || "").startsWith("ar") ? "ar" : "en"); } catch (_) { /* storage blocked */ }
 
-const LABELLED = new Set(["preset", "intensity", "look", "position", "recipe"]);
+const LABELLED = new Set(["preset", "intensity", "look", "position", "recipe", "anim"]);
 // A named thing (caption style, recipe, look...) in the UI language; EN only if that language has no name for it.
 function label(kind, id, fallback) { return T[S.ui][`${kind}.${id}`] ?? T.en[`${kind}.${id}`] ?? fallback ?? id; }
 
@@ -217,7 +221,10 @@ function captionCard() {
     mk(t("caption.style"), ["clean", "bold_box", "hook"].map((id) =>
       [label("preset", id), s.caption_style === id, () => doOp("set_caption_style", { preset: id })])),
     mk(t("caption.position"), ["auto", "top", "middle", "bottom"].map((id) =>
-      [label("position", id), pos === id, () => doOp("set_caption_position", { position: id })])));
+      [label("position", id), pos === id, () => doOp("set_caption_position", { position: id })])),
+    mk(t("caption.animation"), ["none", "pop", "karaoke", "fade", "slide_up"].map((id) =>
+      [label("anim", id), (s.caption_animation || "none") === id,
+       () => doOp("set_caption_animation", { animation: id })])));
   box.hidden = false;
 }
 

@@ -37,16 +37,25 @@ def words_from_transcript(transcript: dict[str, Any], source_id: str) -> list[Wo
     return out
 
 
-def _caption(cid: str, group: list[tuple[int, str, int, int]]) -> dict[str, Any]:
+def _caption(cid: str, group: list[tuple[int, str, int, int]], words: bool = False) -> dict[str, Any]:
     text = " ".join(g[1] for g in group)
-    return {"id": cid, "text": text, "start_ms": group[0][2], "end_ms": group[-1][3],
-            "dir": first_strong_dir(text) or "ltr"}
+    out = {"id": cid, "text": text, "start_ms": group[0][2], "end_ms": group[-1][3],
+           "dir": first_strong_dir(text) or "ltr"}
+    if words:  # H-0049: per-word output times for karaoke; a word that starts before its predecessor is moved up
+        ws, prev = [], group[0][2]
+        for _, t, a, b in group:
+            a = max(a, prev)
+            ws.append({"text": t, "start_ms": a, "end_ms": max(b, a + 1)})
+            prev = a
+        out["words"] = ws
+    return out
 
 
 def captions_from_words(
     words: list[Word], clips: list[dict[str, Any]], source_id: str, *,
-    max_words: int = 4, max_ms: int = 2500, id_prefix: str = "cap",
+    max_words: int = 4, max_ms: int = 2500, id_prefix: str = "cap", words_out: bool = False,
 ) -> list[dict[str, Any]]:
+    """`words_out=True` also writes each caption's per-word times (`words`, H-0049)."""
     units = [(w["seg"], w["text"], w["start_ms"], w["end_ms"]) for w in words if w["source"] == source_id]
     groups: list[list[tuple[int, str, int, int]]] = []  # each: (segment, text, out_start, out_end)
     offset = 0
@@ -66,7 +75,7 @@ def captions_from_words(
             if group:
                 groups.append(group)
         offset += cout - cin
-    return [_caption(f"{id_prefix}{i}", g) for i, g in enumerate(groups, 1)]
+    return [_caption(f"{id_prefix}{i}", g, words_out) for i, g in enumerate(groups, 1)]
 
 
 def caption_track(

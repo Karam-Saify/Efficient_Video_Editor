@@ -18,6 +18,8 @@ Codes (rule numbers from brief H-0004 / ARCHITECTURE.md):
   E_CAPTION_BOUNDS  rule 4: not 0 <= start_ms < end_ms <= total duration
   E_DURATION        rule 5: |total - target_duration_ms| > 1 frame (1000/fps ms)
   E_CAPTION_DIR     rule 6: caption `dir` missing or not rtl|ltr
+  E_CAPTION_WORDS   H-0049: caption `words` do not spell the caption text (joined by one space), or a word is not
+                    inside its caption or starts before the previous word
   E_EFFECT_TYPE     rule 7: effect `type` not in the schema enum
   E_DUPLICATE_ID    a source, clip or caption id is used twice
   E_EFFECT_TARGET   an effect `target` is not a video clip id
@@ -229,6 +231,23 @@ def semantic_issues(tl: dict[str, Any], base_dir: Path, allow_dev: bool = False)
         if cap["end_ms"] > total:
             errs.append(Issue("E_CAPTION_BOUNDS", f"/tracks/captions/{i}/end_ms", f"caption '{cap['id']}': end_ms "
                               f"({cap['end_ms']}) is after the timeline end ({total} ms)"))
+
+    # H-0049: per-word times lie inside their caption, in order, and spell the caption text.
+    for i, cap in enumerate(caps):
+        ws = cap.get("words")
+        if not ws:
+            continue
+        joined, text = " ".join(w["text"] for w in ws), " ".join(cap["text"].split())
+        if joined != text:
+            errs.append(Issue("E_CAPTION_WORDS", f"/tracks/captions/{i}/words", f"caption '{cap['id']}': words "
+                              f"spell {joined!r}, the caption text is {text!r}"))
+        prev = cap["start_ms"]
+        for j, w in enumerate(ws):
+            if not prev <= w["start_ms"] < w["end_ms"] <= cap["end_ms"]:
+                errs.append(Issue("E_CAPTION_WORDS", f"/tracks/captions/{i}/words/{j}", f"caption '{cap['id']}' word "
+                                  f"{j}: need {prev} <= start_ms < end_ms <= {cap['end_ms']} (in order, inside the "
+                                  f"caption), got [{w['start_ms']}, {w['end_ms']})"))
+            prev = max(prev, w["start_ms"])
 
     # Rule 5: |total - target| <= 1000/fps ms, as integers: |total - target| * fps <= 1000.
     fps, target = tl["canvas"]["fps"], tl["target_duration_ms"]

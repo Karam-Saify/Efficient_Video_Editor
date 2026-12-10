@@ -179,3 +179,15 @@ def test_auto_stats_weight_every_source_by_duration(monkeypatch: pytest.MonkeyPa
     assert st["bands"] == {"top": 0.3, "middle": 0.0, "bottom": 0.1}
     tl["tracks"]["video"] = tl["tracks"]["video"][:1]  # one source: its own values, unchanged
     assert tools._stats(tl, EditContext(words=[], source_id="a", base_dir=ROOT)) == stats["a.mp4"]
+
+
+def test_contrast_colors_dark_text_only_on_a_bright_band() -> None:  # H-0049 auto contrast
+    from src.look import BRIGHT_BAND, contrast_colors
+
+    assert contrast_colors(0.9)["text"] == "#111111" and contrast_colors(0.9)["outline"] == "#FFFFFF"
+    assert contrast_colors(BRIGHT_BAND)["text"] == "#111111"
+    assert contrast_colors(BRIGHT_BAND - 0.001)["text"] == "#FFFFFF" and contrast_colors(0.1)["outline"] == "#000000"
+    for v in (0.0, 0.5, 1.0):
+        tl = read_json(FIX / "valid" / "lv4_caption_top_auto.json")
+        tl["caption_layout"]["contrast"] = contrast_colors(v)
+        assert validate(tl, base_dir=ROOT) == []
