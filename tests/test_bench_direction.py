@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from bench.direction_eval import evaluate_lines, is_mixed, line_correct, rendered_base, visual_order
+from bench.direction_eval import evaluate_lines, is_mixed, line_correct, majority_base, rendered_base, visual_order
 
 RLM, FSI, PDI = "‏", "⁨", "⁩"
 
@@ -109,3 +109,11 @@ def _fribidi_visual(text: str, base: str) -> str:
 @pytest.mark.parametrize("base", ["ltr", "rtl"])
 def test_visual_order_matches_libfribidi(line, base):
     assert visual_order(line, base) == _fribidi_visual(line, base)
+
+
+def test_majority_is_by_strong_character_count_not_words():
+    # Documented definition (same as src.bidi.text_dir): 7 Arabic letters vs 8 Latin -> LTR expected, so a
+    # renderer that starts RTL is judged wrong although 2 of 3 words are Arabic. Open question for research-lead
+    # (H-0051 return): word-count majority would judge this line correct.
+    assert majority_base("بدي اعمل download") == "ltr"
+    assert line_correct("بدي اعمل download") is False

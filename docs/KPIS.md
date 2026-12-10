@@ -1,0 +1,37 @@
+# KPIs for research-measured caption improvements (ADR-0030, H-0051)
+
+Every R1–R8 experiment is kept only if it improves its KPI on the **held-out** split against the recorded
+BASELINE (ADR-0030 rules 1, 3, 4). Numbers come only from `bench/results/*.json`, written by
+`python -m bench.run_all --experiment <name>`. A KPI without a measurement says **not measured**.
+
+**BASELINE status (2026-12-10): not run.** `bench/testset/` holds headers only. The baseline is blocked until the
+Founder supplies 20 tagged clips + hand-corrected `LABELS.csv` (T-098). `run_all --experiment baseline` refuses
+today (`test set not frozen`). The only results file is `bench/results/2026-12-10_smoke.json`. It comes from a
+**synthetic fixture** and checks the plumbing only, so none of its values are a baseline.
+
+| KPI | Definition (code is authoritative) | Baseline | Target | Source |
+|---|---|---|---|---|
+| WER (ours), per tag + ALL | Word Levenshtein (sub+del+ins) / reference words, after `bench/normalize_ar.py`. Per tag = corpus-level sum of errors / sum of reference words over held-out clips that have a hypothesis (coverage `clips_scored/clips_total` reported) | not measured | ≤ 50 % of CapCut's WER (`wer_ratio_vs_capcut` ≤ 0.5) | `bench/asr_eval.py` |
+| CER (ours) | Character Levenshtein over normalised text, single spaces counted / reference characters | not measured | none set (reported beside WER) | `bench/asr_eval.py` |
+| WER (whisper-large-v3 plain, competitors) | Same as WER, per system: `bench/hyp/whisper-large-v3/`, `bench/competitors/<tool>/<clip_id>.srt` | not measured | reference points, not targets | `bench/asr_eval.py` |
+| Caption direction correct | % of mixed-script caption lines (≥1 strong L and ≥1 strong R/AL) whose visible characters come out in the same visual order as the Unicode Bidi Algorithm gives at the **majority-script** base direction (strong-character count; ties → LTR). The rendered order uses the renderer's base direction: the first strong character outside isolates (libass `Encoding: -1`). Checked against libfribidi in tests | not measured | ≥ 95 % | `bench/direction_eval.py` |
+| Fix-time | Founder time to correct an exported caption file to publishable. **No measurable proxy yet; escalated (H-0051 return)** | not measured | −50 % vs CapCut | none yet |
+| Upload→export time | Seconds from upload to finished export, successful attempts; p50 / p90 (target checked at p90) | not measured | ≤ 90 s | `bench/latency_cost.py` |
+| Preview time | Seconds to a playable preview, successful attempts; p50 / p90 | not measured | none set | `bench/latency_cost.py` |
+| Cost per export | USD per successful attempt, p50 / p90; plus ADR-0015 `cost_per_success_usd` (all spend incl. failures / successes) | not measured | ≤ $0.01 at p90 | `bench/latency_cost.py`, `docs/COST_BASELINE.md` |
+| AI tokens per export | Sum of the 4 token classes in `usage.jsonl` per successful attempt; p50 / p90 | not measured | none set | `bench/latency_cost.py` |
+| Export success rate | ok attempts / all attempts | not measured | ≥ 98 % | `bench/latency_cost.py` |
+
+## Measurement notes
+- **Normalisation** (scoring only; the pipeline never normalises Arabic): NFC; remove invisible format chars (Cf);
+  أ إ آ ٱ → ا; ى → ي; ة → ه; remove U+064B–U+0652 and U+0670; remove tatweel; punctuation → space; Latin
+  lowercase; collapse whitespace. Digits are kept (Arabizi). research-lead to confirm against the R1 prereg.
+- **Splits:** `--split heldout` is the default. Tune on dev, report held-out only (ADR-0030 rule 3).
+- **Freeze:** `python -m bench.testset.freeze` hashes the manifest, the labels and every clip's bytes into
+  `bench/testset/FROZEN.sha256`. `run_all` refuses any mismatch. Re-freezing is a custody act for assurance-lead.
+- **Latency/cost from a CLI cache** (`--from-cache cache/<video_id>`): sums `wall_s` of ingest, scenes_keyframes,
+  edit and render from `timings.json`. This is a sequential CLI run, not the Studio upload→export clock. Cost is
+  compute only, with storage and LLM dollars excluded (`cost_scope` field). The Studio clock needs run records in
+  `bench/runs/*.jsonl` (schema in `bench/latency_cost.py`).
+- Known UBA simplifications in `direction_eval`: no explicit embeddings/overrides (such lines are reported as
+  `unsupported`) and no N0 bracket pairs.
