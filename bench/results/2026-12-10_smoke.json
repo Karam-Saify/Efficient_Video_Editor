@@ -1,0 +1,483 @@
+{
+ "asr": {
+  "clips": [
+   {
+    "cer": 0.0,
+    "char_errors": 0,
+    "clip_id": "c01",
+    "hypothesis": "hyp/ours/c01.json",
+    "ref_chars": 16,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "ours",
+    "tag": "lebanese_ar",
+    "wer": 0.0,
+    "word_errors": 0
+   },
+   {
+    "cer": 0.0,
+    "char_errors": 0,
+    "clip_id": "c02",
+    "hypothesis": "hyp/ours/c02.json",
+    "ref_chars": 23,
+    "ref_words": 4,
+    "status": "ok",
+    "system": "ours",
+    "tag": "ar_en",
+    "wer": 0.0,
+    "word_errors": 0
+   },
+   {
+    "cer": 0.0625,
+    "char_errors": 1,
+    "clip_id": "c03",
+    "hypothesis": "hyp/ours/c03.json",
+    "ref_chars": 16,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "ours",
+    "tag": "ar_fr",
+    "wer": 0.3333333333333333,
+    "word_errors": 1
+   },
+   {
+    "clip_id": "c05",
+    "status": "missing",
+    "system": "ours",
+    "tag": "arabizi"
+   },
+   {
+    "cer": 0.0,
+    "char_errors": 0,
+    "clip_id": "c01",
+    "hypothesis": "hyp/whisper-large-v3/c01.json",
+    "ref_chars": 16,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "whisper-large-v3",
+    "tag": "lebanese_ar",
+    "wer": 0.0,
+    "word_errors": 0
+   },
+   {
+    "cer": 0.34782608695652173,
+    "char_errors": 8,
+    "clip_id": "c02",
+    "hypothesis": "hyp/whisper-large-v3/c02.json",
+    "ref_chars": 23,
+    "ref_words": 4,
+    "status": "ok",
+    "system": "whisper-large-v3",
+    "tag": "ar_en",
+    "wer": 0.25,
+    "word_errors": 1
+   },
+   {
+    "cer": 0.3125,
+    "char_errors": 5,
+    "clip_id": "c03",
+    "hypothesis": "hyp/whisper-large-v3/c03.json",
+    "ref_chars": 16,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "whisper-large-v3",
+    "tag": "ar_fr",
+    "wer": 0.3333333333333333,
+    "word_errors": 1
+   },
+   {
+    "cer": 0.9285714285714286,
+    "char_errors": 13,
+    "clip_id": "c05",
+    "hypothesis": "hyp/whisper-large-v3/c05.json",
+    "ref_chars": 14,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "whisper-large-v3",
+    "tag": "arabizi",
+    "wer": 1.0,
+    "word_errors": 3
+   },
+   {
+    "cer": 0.4375,
+    "char_errors": 7,
+    "clip_id": "c01",
+    "hypothesis": "competitors/capcut/c01.srt",
+    "ref_chars": 16,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "capcut",
+    "tag": "lebanese_ar",
+    "wer": 0.6666666666666666,
+    "word_errors": 2
+   },
+   {
+    "cer": 0.6956521739130435,
+    "char_errors": 16,
+    "clip_id": "c02",
+    "hypothesis": "competitors/capcut/c02.srt",
+    "ref_chars": 23,
+    "ref_words": 4,
+    "status": "ok",
+    "system": "capcut",
+    "tag": "ar_en",
+    "wer": 0.5,
+    "word_errors": 2
+   },
+   {
+    "cer": 0.0,
+    "char_errors": 0,
+    "clip_id": "c03",
+    "hypothesis": "competitors/capcut/c03.srt",
+    "ref_chars": 16,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "capcut",
+    "tag": "ar_fr",
+    "wer": 0.0,
+    "word_errors": 0
+   },
+   {
+    "cer": 0.0,
+    "char_errors": 0,
+    "clip_id": "c05",
+    "hypothesis": "competitors/capcut/c05.srt",
+    "ref_chars": 14,
+    "ref_words": 3,
+    "status": "ok",
+    "system": "capcut",
+    "tag": "arabizi",
+    "wer": 0.0,
+    "word_errors": 0
+   }
+  ],
+  "split": "heldout",
+  "tags": [
+   {
+    "cer": 0.0,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "ours",
+    "tag": "lebanese_ar",
+    "wer": 0.0
+   },
+   {
+    "cer": 0.0,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "ours",
+    "tag": "ar_en",
+    "wer": 0.0
+   },
+   {
+    "cer": 0.0625,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "ours",
+    "tag": "ar_fr",
+    "wer": 0.3333333333333333
+   },
+   {
+    "cer": null,
+    "clips_scored": 0,
+    "clips_total": 1,
+    "system": "ours",
+    "tag": "arabizi",
+    "wer": null
+   },
+   {
+    "cer": 0.01818181818181818,
+    "clips_scored": 3,
+    "clips_total": 4,
+    "system": "ours",
+    "tag": "ALL",
+    "wer": 0.1
+   },
+   {
+    "cer": 0.0,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "whisper-large-v3",
+    "tag": "lebanese_ar",
+    "wer": 0.0
+   },
+   {
+    "cer": 0.34782608695652173,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "whisper-large-v3",
+    "tag": "ar_en",
+    "wer": 0.25
+   },
+   {
+    "cer": 0.3125,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "whisper-large-v3",
+    "tag": "ar_fr",
+    "wer": 0.3333333333333333
+   },
+   {
+    "cer": 0.9285714285714286,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "whisper-large-v3",
+    "tag": "arabizi",
+    "wer": 1.0
+   },
+   {
+    "cer": 0.37681159420289856,
+    "clips_scored": 4,
+    "clips_total": 4,
+    "system": "whisper-large-v3",
+    "tag": "ALL",
+    "wer": 0.38461538461538464
+   },
+   {
+    "cer": 0.4375,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "capcut",
+    "tag": "lebanese_ar",
+    "wer": 0.6666666666666666
+   },
+   {
+    "cer": 0.6956521739130435,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "capcut",
+    "tag": "ar_en",
+    "wer": 0.5
+   },
+   {
+    "cer": 0.0,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "capcut",
+    "tag": "ar_fr",
+    "wer": 0.0
+   },
+   {
+    "cer": 0.0,
+    "clips_scored": 1,
+    "clips_total": 1,
+    "system": "capcut",
+    "tag": "arabizi",
+    "wer": 0.0
+   },
+   {
+    "cer": 0.3333333333333333,
+    "clips_scored": 4,
+    "clips_total": 4,
+    "system": "capcut",
+    "tag": "ALL",
+    "wer": 0.3076923076923077
+   }
+  ]
+ },
+ "date": "2026-12-10",
+ "direction": {
+  "capcut": {
+   "incorrect_lines": [
+    "download بدي اعمل للملف",
+    "merci كتير حبيبي"
+   ],
+   "lines_correct": 0,
+   "lines_mixed": 2,
+   "lines_total": 4,
+   "lines_unsupported": 0,
+   "pct_correct": 0.0
+  },
+  "ours": {
+   "incorrect_lines": [
+    "بدي اعمل download",
+    "merci كثير حبيبي"
+   ],
+   "lines_correct": 0,
+   "lines_mixed": 2,
+   "lines_total": 5,
+   "lines_unsupported": 0,
+   "pct_correct": 0.0
+  },
+  "whisper-large-v3": {
+   "incorrect_lines": [],
+   "lines_correct": 0,
+   "lines_mixed": 0,
+   "lines_total": 4,
+   "lines_unsupported": 0,
+   "pct_correct": null
+  }
+ },
+ "experiment": "smoke",
+ "git_dirty": true,
+ "git_sha": "36bb96ecd195c868cf3b184b1d95f30fbe6381d5",
+ "hardware": {
+  "compute_type": "int8",
+  "cpu_cores": 2,
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "device": "cpu",
+  "gpu_name": null,
+  "latency_valid_for_kpi": false,
+  "ram_gb": 7.8
+ },
+ "kpis": [
+  {
+   "kpi": "wer_ours",
+   "status": "-",
+   "value": 0.1
+  },
+  {
+   "kpi": "wer_capcut",
+   "status": "-",
+   "value": 0.3076923076923077
+  },
+  {
+   "kpi": "wer_ratio_vs_capcut",
+   "status": "PASS",
+   "value": 0.325
+  },
+  {
+   "kpi": "cer_ours",
+   "status": "-",
+   "value": 0.01818181818181818
+  },
+  {
+   "kpi": "wer_ours[lebanese_ar]",
+   "status": "-",
+   "value": 0.0
+  },
+  {
+   "kpi": "wer_ours[ar_en]",
+   "status": "-",
+   "value": 0.0
+  },
+  {
+   "kpi": "wer_ours[ar_fr]",
+   "status": "-",
+   "value": 0.3333333333333333
+  },
+  {
+   "kpi": "wer_ours[arabizi]",
+   "status": "not measured",
+   "value": null
+  },
+  {
+   "kpi": "direction_pct",
+   "status": "FAIL",
+   "value": 0.0
+  },
+  {
+   "kpi": "direction_pct[capcut]",
+   "status": "-",
+   "value": 0.0
+  },
+  {
+   "kpi": "fix_time_s",
+   "status": "not measured",
+   "value": null
+  },
+  {
+   "kpi": "upload_to_export_s_p50",
+   "status": "info: not target server",
+   "value": 61.5
+  },
+  {
+   "kpi": "upload_to_export_s_p90",
+   "status": "info: not target server",
+   "value": 189.412
+  },
+  {
+   "kpi": "preview_s_p50",
+   "status": "info: not target server",
+   "value": 8.75
+  },
+  {
+   "kpi": "cost_per_export_usd_p90",
+   "status": "PASS",
+   "value": 0.006
+  },
+  {
+   "kpi": "cost_per_success_usd",
+   "status": "-",
+   "value": 0.0050219999999999996
+  },
+  {
+   "kpi": "ai_tokens_per_export_p50",
+   "status": "-",
+   "value": 1200.0
+  },
+  {
+   "kpi": "export_success_rate",
+   "status": "FAIL",
+   "value": 0.75
+  }
+ ],
+ "latency_cost": {
+  "ai_tokens": {
+   "n": 3,
+   "p50": 1200.0,
+   "p90": 1500.0
+  },
+  "cost_per_success_usd": 0.0050219999999999996,
+  "cost_usd": {
+   "n": 3,
+   "p50": 0.004,
+   "p90": 0.006
+  },
+  "exports_ok": 3,
+  "exports_total": 4,
+  "preview_s": {
+   "n": 2,
+   "p50": 8.75,
+   "p90": 9.4
+  },
+  "runs": [
+   {
+    "ai_tokens": 1200,
+    "clip_id": "c01",
+    "cost_usd": 0.004,
+    "ok": true,
+    "preview_s": 8.1,
+    "source": "synthetic fixture",
+    "upload_to_export_s": 42.0
+   },
+   {
+    "ai_tokens": 1500,
+    "clip_id": "c02",
+    "cost_usd": 0.006,
+    "ok": true,
+    "preview_s": 9.4,
+    "source": "synthetic fixture",
+    "upload_to_export_s": 61.5
+   },
+   {
+    "ai_tokens": 900,
+    "clip_id": "c03",
+    "cost_usd": 0.002,
+    "ok": false,
+    "preview_s": null,
+    "source": "synthetic fixture",
+    "upload_to_export_s": null
+   },
+   {
+    "ai_tokens": 0,
+    "clip_id": "Download (3)-8cee77d697",
+    "cost_scope": "compute only (edit+ingest+render+scenes_keyframes); storage and LLM $ excluded",
+    "cost_usd": 0.003066,
+    "ok": true,
+    "preview_s": null,
+    "source": "cache timings.json (Download (3)-8cee77d697)",
+    "upload_to_export_s": 189.412
+   }
+  ],
+  "success_rate": 0.75,
+  "upload_to_export_s": {
+   "n": 3,
+   "p50": 61.5,
+   "p90": 189.412
+  }
+ },
+ "latency_valid_for_kpi": false,
+ "split": "heldout",
+ "testset_hash": "910f2601bf20e5c69d2cc9ab10d07c63d1f2441b24adfd987cd5c3fea549423f"
+}
