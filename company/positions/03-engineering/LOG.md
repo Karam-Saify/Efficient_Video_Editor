@@ -108,3 +108,9 @@
 - Evidence: company/handoffs/H-0051-return.md; pytest 663 passed + 8 skipped; ruff clean; bench/results/2026-12-10_smoke.json; commits 27c04f3..20e0957 on research/step0-harness (pushed).
 - Learned: libfribidi via ctypes (fribidi_log2vis with the V->L map, not its shaped output) is a free oracle for bidi order; majority-by-characters judges "بدي اعمل download" LTR, so the KPI unit must be fixed in the prereg; a class named Test* in a test import gets collected by pytest.
 - Next: Assurance review; research-lead locks majority unit + fix-time proxy; baseline after T-098 clips.
+
+### 2026-12-10 · H-0054 (+ H-0052) · T2 · DONE
+- Did: H-0053 F2 (paired WER ratio, missing = WER 1.0, FAIL on coverage < 100 %, `wer_ratio_coverage`), F3 (label validation, run_all refuses), F4 (LABELS_dev/LABELS_heldout, legacy refused, default dev, held-out needs VAC_HELDOUT_OK=1 + prints ACCESS_LOG row); I-2 review of 5bee7b8 = ACCEPT (S3: denylist, Arabic-only scan); H-0052 Kaggle notebook + COMPUTE.md + kaggle README.
+- Evidence: company/handoffs/H-0054-return.md; pytest 702 passed + 8 skipped; ruff clean; smoke ratio 0.325 PASS -> 1.0 FAIL (cov 0.75); notebook dry run in tests/test_bench_kaggle.py; commits 7e73ccd, d6bdc83, 7720ad1, eea7956 (pushed).
+- Learned: an unpaired corpus ratio rewards a system for failing on hard clips; a notebook can be tested without nbformat/nbclient by keeping cells magic-free and exec'ing them with a DRY_RUN env; the full runtime lock cannot go to Kaggle (Python >= 3.12, numpy next to torch), so pin only faster-whisper + ctranslate2 and record pip freeze.
+- Next: Assurance review; 1-clip Kaggle dev run to verify ctranslate2/CUDA; F5 dirty-tree refusal.
