@@ -5,8 +5,8 @@ Fields the renderer does not implement are rejected by the validator (UNSUPPORTE
 docs/CAPABILITIES.md; H-0024), so they never reach this adapter: clip `crop` other than centre,
 `audio`, a caption `style` that is not a preset, a zoom `scale` outside the rendered range.
 H-0025: caption `style` (preset name, default clean) and zoom effects (`at`, `duration`, `scale` in seconds /
-factor) are passed on. Caption `dir` is not passed on: ASS Encoding -1 lets libass pick the base
-direction from the first strong character, and the validator rejects a `dir` that disagrees (experiments/E6.md).
+factor) are passed on. H-0058: caption `dir` is passed on; the ASS writer forces it with an LRM/RLM mark on any
+line whose first strong character disagrees (ASS Encoding -1 = first strong; ADR-0027 item 6).
 ms -> s conversion is code, never LLM (I-4).
 Source `has_audio` (optional, default true; H-0009) is passed through: false makes the FFmpeg graph use
 silence (anullsrc) for that source's clips instead of `[i:a]`, so silent sources render.
@@ -31,7 +31,7 @@ def to_render_model(tl: dict[str, Any]) -> dict[str, Any]:
     if caps:
         model["captions"] = {"items": [{"text": t["text"], "start_ms": t["start_ms"], "end_ms": t["end_ms"],
                                         "start": t["start_ms"] / 1000, "end": t["end_ms"] / 1000,
-                                        "style": t.get("style", DEFAULT_PRESET),
+                                        "style": t.get("style", DEFAULT_PRESET), "dir": t["dir"],
                                         **({"words": [dict(w) for w in t["words"]]} if t.get("words") else {})}
                                        for t in caps]}
         model["captions"]["animation"] = tl.get("caption_animation", {}).get("type", "none")

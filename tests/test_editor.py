@@ -125,10 +125,10 @@ def test_caption_edit_flow_is_undoable_and_never_retranscribes(client: TestClien
     _, tl_before = client.studio.hist(pid).head()
 
     r = client.post(f"/api/projects/{pid}/ops", json={"op": "edit_caption", "params": {
-        "caption_id": c0["id"], "text": "مرحبا world", "start_ms": c0["start_ms"] + 7, "end_ms": c0["end_ms"]}})
+        "caption_id": c0["id"], "text": "مرحبا يا world", "start_ms": c0["start_ms"] + 7, "end_ms": c0["end_ms"]}})
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["note"]["key"] == "note.edit_caption" and body["note"]["vars"]["text"] == "مرحبا world"
+    assert body["note"]["key"] == "note.edit_caption" and body["note"]["vars"]["text"] == "مرحبا يا world"
     _wait(client, body["job_id"])  # the preview re-render (FFmpeg + libass), no ASR
     _, tl = client.studio.hist(pid).head()
     new = tl["tracks"]["captions"][0]

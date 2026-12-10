@@ -7,9 +7,9 @@ back-to-back in array order) and the id of the source the transcript belongs to.
 Each word is converted to integer source ms, clamped to every clip of that source it intersects, and
 shifted to output time (clip offset + (t - in_ms)); zero-length pieces are dropped. Consecutive words in
 the same clip and the same segment are grouped into one caption of at most `max_words` words spanning at
-most `max_ms`. `dir` is the direction of the first strong character (src/bidi.first_strong_dir), which is what
-libass lays out (ASS Encoding -1), so the track never carries a `dir` the validator rejects (H-0025 addendum,
-Operator decision on H-0024 OQ1); text with no strong character gets "ltr" (either renders the same).
+most `max_ms`. `dir` is the majority script (src/bidi.majority_dir, ADR-0027 item 6, H-0058);
+the renderer forces it with an LRM/RLM mark when the first strong character disagrees.
+Text with no strong character gets "ltr".
 
 H-0025: `words_from_transcript` gives every word a stable id (`w0000`, transcript order) and integer source ms;
 `captions_from_words` builds the track from such a word list, so the edit ops can re-time captions after any
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.bidi import first_strong_dir
+from src.bidi import majority_dir
 
 Word = dict[str, Any]  # {"id", "source", "seg", "text", "start_ms", "end_ms"}; source time, integer ms
 
@@ -40,7 +40,7 @@ def words_from_transcript(transcript: dict[str, Any], source_id: str) -> list[Wo
 def _caption(cid: str, group: list[tuple[int, str, int, int]], words: bool = False) -> dict[str, Any]:
     text = " ".join(g[1] for g in group)
     out = {"id": cid, "text": text, "start_ms": group[0][2], "end_ms": group[-1][3],
-           "dir": first_strong_dir(text) or "ltr"}
+           "dir": majority_dir(text)}
     if words:  # H-0049: per-word output times for karaoke; a word that starts before its predecessor is moved up
         ws, prev = [], group[0][2]
         for _, t, a, b in group:

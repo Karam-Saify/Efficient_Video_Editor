@@ -117,4 +117,4 @@ def test_captions_from_words_can_carry_word_times() -> None:
                             {"text": "c'est", "start_ms": 450, "end_ms": 700},
                             {"text": "parfait", "start_ms": 650, "end_ms": 1200}]
     assert "words" not in captions_from_words(words, clips, "s")[0]
-    assert first_strong_dir(cap["text"]) == cap["dir"] == "rtl"
+    assert first_strong_dir(cap["text"]) == "rtl" and cap["dir"] == "ltr"  # H-0058: majority script (Latin)

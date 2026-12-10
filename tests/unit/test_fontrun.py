@@ -57,7 +57,8 @@ def test_ass_uses_the_declared_pair_regular_weight_and_auto_direction(tmp_path: 
 
 def test_multiline_caption_tags_each_line(tmp_path: Path) -> None:
     ass = _ass(tmp_path, [{"id": "a", "text": "Hello\nمرحبا", "start_ms": 0, "end_ms": 1000, "dir": "ltr"}])
-    assert "{\\fnNoto Sans}Hello\\N{\\fnNoto Sans Arabic}مرحبا" in ass
+    # H-0058: the Arabic line of an ltr caption gets an LRM so libass lays it out ltr (ADR-0027 item 6)
+    assert "{\\fnNoto Sans}Hello\\N\u200e{\\fnNoto Sans Arabic}مرحبا" in ass
 
 
 def test_unsupported_character_fails_the_render(tmp_path: Path) -> None:

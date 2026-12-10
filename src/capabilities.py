@@ -61,8 +61,9 @@ FIELDS: tuple[Field, ...] = (
     Field("tracks.captions[].end_ms", "render", "y", "y", "output time (E_CAPTION_BOUNDS)"),
     Field("tracks.captions[].style", "render", "y", "y", "preset from src/presets.py: clean (default), bold_box, "
           "hook; one ASS style each, EXP-008 pair, Regular weight, Encoding -1; any other name: UNSUPPORTED_FIELD"),
-    Field("tracks.captions[].dir", "render", "y", "y", "libass auto base direction (ASS Encoding -1) follows the "
-          "first strong character; a `dir` that disagrees with it cannot be rendered: UNSUPPORTED_FIELD"),
+    Field("tracks.captions[].dir", "render", "y", "y", "base direction; code sets the majority script "
+          "(ADR-0027 item 6); the renderer forces it with an LRM/RLM mark when the "
+          "first strong character disagrees (H-0058)"),
     Field("tracks.captions[].human_verified", "meta", "y", "n", "H-0050: a person checked or edited the caption "
           "(Studio caption editor, op edit_caption); not drawn"),
     Field("tracks.effects[].type", "render", "y", "y", "zoom = punch-in on the output: centre crop by 1/scale, "

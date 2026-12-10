@@ -3,12 +3,15 @@
 A port of the locked EXP-008 §5.3 run-splitting rule (experiments/exp008_render.py, unchanged there):
   A  Arabic ranges -> Noto Sans Arabic        L  Latin/ASCII/punctuation ranges -> Noto Sans
   S  space: takes the class of both neighbours when they agree, else A
+  M  U+200E LRM / U+200F RLM (H-0058, ADR-0027 item 6): zero-width direction marks, passed through untagged
   X  anything else (Hebrew, Thai, emoji, U+061C, U+00AD, control characters, ...): refused, because
      libass would pick an undeclared fallback font. The caller fails the render loudly.
 Tags are `{\\fn...}` at class changes, starting from A (the ASS style font); never a trailing tag.
 `tests/unit/test_fontrun.py` checks this port against the EXP-008 instrument and its §5.3 table.
 """
 from __future__ import annotations
+
+from src.bidi import LRM, RLM, first_strong_dir
 
 FONT_A = "Noto Sans Arabic"  # /usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf (EXP-008 §5.1, RR-001)
 FONT_L = "Noto Sans"  # /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf (EXP-008 §5.1, RR-011)
@@ -36,6 +39,9 @@ def classify_cp(c: str) -> str:
 
 
 def classify(s: str) -> list[str]:
+    if LRM in s or RLM in s:  # marks get "M"; the rest is classified as if the marks were not there
+        rest = iter(classify(s.replace(LRM, "").replace(RLM, "")))
+        return ["M" if c in (LRM, RLM) else next(rest) for c in s]
     k = [classify_cp(c) for c in s]
     bad = [f"U+{ord(c):04X}" for c, x in zip(s, k, strict=True) if x == "X"]
     if bad:
@@ -58,6 +64,9 @@ def classify(s: str) -> list[str]:
 def _tag(s: str, cur: str) -> tuple[str, str]:
     out = []
     for c, x in zip(s, classify(s), strict=True):
+        if x == "M":
+            out.append(c)
+            continue
         if x != cur:
             out.append(TAG[x])
             cur = x
@@ -70,11 +79,21 @@ def tag_runs(s: str) -> str:
     return _tag(s, "A")[0]
 
 
-def tag_lines(text: str) -> str:
+def direction_mark(line: str, base_dir: str | None) -> str:
+    """The line with LRM/RLM prepended when its first strong character disagrees with `base_dir` (H-0058)."""
+    first = first_strong_dir(line)
+    if base_dir is None or first is None or first == base_dir:
+        return line
+    return (LRM if base_dir == "ltr" else RLM) + line
+
+
+def tag_lines(text: str, base_dir: str | None = None) -> str:
     """Caption text with `\\n` line breaks -> ASS text (`\\N`). The font tag state carries across `\\N` inside
-    one event, so each line is tagged starting from the class the previous line ended in."""
+    one event, so each line is tagged starting from the class the previous line ended in. With `base_dir`, every
+    line whose first strong character disagrees gets an LRM/RLM first, so libass lays it out in `base_dir`."""
     cur, out = "A", []
     for line in text.split("\n"):
+        line = direction_mark(line, base_dir)
         tagged, cur = _tag(line, cur)
         out.append(tagged)
     return "\\N".join(out)

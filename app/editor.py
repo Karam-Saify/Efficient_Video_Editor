@@ -2,7 +2,7 @@
 
 `edit_caption(caption_id, text, start_ms, end_ms)` is one undoable Studio op (History version + note). It touches only
 that caption: new text (NFC, trimmed, single spaces), new timing, `dir` recomputed from the text (the renderer's rule,
-src/bidi.first_strong_dir) and `human_verified: true`. Words, cuts, zooms and look are unchanged; nothing is
+src/bidi.majority_dir) and `human_verified: true`. Words, cuts, zooms and look are unchanged; nothing is
 re-transcribed (the preview re-render is the normal cached FFmpeg render of the new timeline).
 
 Timing is bounded by code (I-4), never trusted from the client:
@@ -20,7 +20,7 @@ import unicodedata
 from typing import Any
 
 from app.tools import STUDIO_OPS
-from src.bidi import first_strong_dir
+from src.bidi import majority_dir
 from src.edit.ops import EditContext, OpError, total_ms
 
 Timeline = dict[str, Any]
@@ -71,7 +71,7 @@ def edit_caption(tl: Timeline, ctx: EditContext, caption_id: str, text: str, sta
     if e <= s:
         raise OpError("E_CAPTION_SHORT", "the caption must be at least one frame long")
     old = tl["tracks"]["captions"][idx]
-    new = {**old, "text": t, "start_ms": s, "end_ms": e, "dir": first_strong_dir(t) or "ltr", "human_verified": True}
+    new = {**old, "text": t, "start_ms": s, "end_ms": e, "dir": majority_dir(t), "human_verified": True}
     if new == old:
         raise OpError("E_OP_NOTHING", "the caption is unchanged")
     out = copy.deepcopy(tl)

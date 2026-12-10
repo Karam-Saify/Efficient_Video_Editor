@@ -26,8 +26,7 @@ Codes (rule numbers from brief H-0004 / ARCHITECTURE.md):
   E_EFFECT_BOUNDS   an effect window [at_ms, at_ms + duration_ms) ends after the timeline end (H-0025)
   UNSUPPORTED_FIELD the field (or field value) is valid v0 but the renderer does not implement it, so it would
                     silently do nothing (H-0024 G2b). The list lives in src/capabilities.py (also the source of
-                    docs/CAPABILITIES.md). Also raised for a caption `dir` that disagrees with the base
-                    direction libass will apply (first strong character), a caption `style` that is not a
+                    docs/CAPABILITIES.md). Also raised for a caption `style` that is not a
                     preset in src/presets.py, and a zoom `scale` outside [ZOOM_MIN_SCALE, ZOOM_MAX_SCALE]
                     (H-0025). Checked only when the schema passes.
 
@@ -44,7 +43,6 @@ from typing import Any
 
 import jsonschema
 
-from src.bidi import first_strong_dir
 from src.capabilities import unsupported_fields
 from src.common import ROOT, SCHEMA_PATH, read_json
 from src.presets import CAPTION_PRESETS, ZOOM_MAX_SCALE, ZOOM_MIN_SCALE
@@ -273,11 +271,6 @@ def support_issues(tl: dict[str, Any]) -> list[Issue]:
                   + f" is valid v0 but not implemented by the renderer: {f.notes}")
             for ptr, f in unsupported_fields(tl)]
     for i, c in enumerate(tl["tracks"].get("captions", [])):
-        laid_out = first_strong_dir(c["text"])
-        if laid_out is not None and laid_out != c["dir"]:
-            errs.append(Issue("UNSUPPORTED_FIELD", f"/tracks/captions/{i}/dir", f"caption '{c['id']}' has dir "
-                              f"'{c['dir']}' but the renderer lays it out '{laid_out}' (libass auto base direction "
-                              "follows the first strong character; it cannot be forced)"))
         if "style" in c and c["style"] not in CAPTION_PRESETS:
             errs.append(Issue("UNSUPPORTED_FIELD", f"/tracks/captions/{i}/style", f"caption '{c['id']}' style "
                               f"{c['style']!r} is not a renderer preset ({', '.join(CAPTION_PRESETS)})"))

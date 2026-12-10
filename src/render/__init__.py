@@ -85,7 +85,7 @@ def write_ass(tl: dict[str, Any], path: Path) -> None:
     ]
     anim = cap.get("animation", "none")
     for it in sorted(cap["items"], key=lambda x: x["start"]):
-        text = tag_lines(it["text"].replace("{", "(").replace("}", ")"))
+        text = tag_lines(it["text"].replace("{", "(").replace("}", ")"), it.get("dir"))
         style = it.get("style", DEFAULT_PRESET)
         st = styles[style]
         if anim == "karaoke" and "start_ms" in it:  # H-0049: one event per word (src/render/animate.py)

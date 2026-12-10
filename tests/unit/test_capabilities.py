@@ -20,7 +20,6 @@ UNSUPPORTED_EXPECTED = {  # fixture -> exact (code, path) list
     "u2_audio.json": [f"/tracks/audio/0/{k}" for k in ("duck_under_speech", "gain_db", "source")],
     "u3_crop_auto_face.json": ["/tracks/video/1/crop"],
     "u4_caption_style.json": ["/tracks/captions/2/style"],  # H-0025: "hook" is a preset, "cta" is not
-    "u5_dir_mismatch.json": ["/tracks/captions/2/dir"],
 }
 
 
@@ -60,16 +59,14 @@ def test_empty_effects_and_audio_tracks_are_fine() -> None:
     assert issues(tl) == []
 
 
-@pytest.mark.parametrize("text, dir_, ok", [
-    ("Link in bio", "ltr", True), ("Link in bio", "rtl", False),
-    ("مرحبا", "rtl", True), ("مرحبا", "ltr", False),
-    ("iPhone جديد جدا جدا", "rtl", False),  # libass lays this out LTR (first strong char is Latin)
-    ("250", "rtl", True), ("250", "ltr", True),  # no strong character: either direction renders the same
+@pytest.mark.parametrize("text, dir_", [
+    ("Link in bio", "rtl"), ("مرحبا", "ltr"), ("iPhone جديد جدا جدا", "rtl"), ("250", "rtl"),
 ])
-def test_caption_dir_must_match_renderer_base_direction(text: str, dir_: str, ok: bool) -> None:
-    tl = load("u5_dir_mismatch.json")
-    tl["tracks"]["captions"][2].update(text=text, dir=dir_)
-    assert issues(tl) == ([] if ok else [("UNSUPPORTED_FIELD", "/tracks/captions/2/dir")])
+def test_any_caption_dir_is_renderable(text: str, dir_: str) -> None:
+    """H-0058: the renderer forces `dir` with an LRM/RLM mark, so no direction is UNSUPPORTED any more."""
+    tl = load("u4_caption_style.json")
+    tl["tracks"]["captions"][2].update(text=text, dir=dir_, style="hook")
+    assert issues(tl) == []
 
 
 def test_unsupported_message_names_the_field() -> None:
