@@ -104,3 +104,20 @@ def test_hash_mismatch_refuses(nb, tmp_path):
                        timeout=300)
     assert r.returncode != 0 and "REFUSED" in r.stdout + r.stderr
     assert not (tmp_path / "results").exists()
+
+
+def test_expected_hash_defaults_to_committed_dev_only_hash(nb, tmp_path):
+    """H-0055 N1(c) / OQ2: a correctly frozen dataset that holds held-out data is refused (dev-only hash differs)."""
+    from tests._bench_custody import custody_copy
+    cfg = _code(nb)[0]
+    assert 'EXPECTED_TESTSET_HASH = ""' in cfg and "DEV-ONLY" in cfg
+    assert "bench/testset" in "\n".join(_code(nb))
+    ts = custody_copy(tmp_path / "custody") / "testset"  # frozen OK, but not the dev-only test set
+    script = "\n\n".join(_code(nb))
+    env = {**os.environ, "VAC_DRY_RUN": "1", "VAC_REPO_DIR": str(REPO), "VAC_WORK_DIR": str(tmp_path),
+           "VAC_DRY_RUN_TESTSET": str(ts)}
+    env.pop("VAC_TESTSET_DIR", None)
+    r = subprocess.run([sys.executable, "-c", script], cwd=tmp_path, env=env, capture_output=True, text=True,
+                       timeout=300)
+    assert r.returncode != 0 and "is not the logged" in r.stdout + r.stderr
+    assert not (tmp_path / "results").exists()

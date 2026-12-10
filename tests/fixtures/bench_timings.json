@@ -1,0 +1,1 @@
+{"schema": "timings/1", "stages": {"ingest": {"wall_s": 10.0, "cpu_s": 36.0, "peak_rss_mb": 100.0}, "render": {"wall_s": 5.0, "cpu_s": 18.0, "peak_rss_mb": 100.0}}}

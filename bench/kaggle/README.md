@@ -12,15 +12,17 @@ numbers are model comparison only: [`docs/COMPUTE.md`](../../docs/COMPUTE.md).
 ## Founder steps
 1. **Create the private dataset** on kaggle.com: Datasets → New Dataset, name `vac-testset`, visibility **Private**,
    shared with nobody. Upload the frozen test-set folder exactly as Assurance froze it:
-   `MANIFEST.csv`, `LABELS_dev.csv`, `LABELS_heldout.csv` (header-only for a dev-only dataset), `FROZEN.sha256`,
+   `MANIFEST.csv` (dev rows only), `LABELS_dev.csv`, `LABELS_heldout.csv` (header-only: this dataset is DEV-ONLY,
+   H-0055 OQ2), `FROZEN.sha256` (must equal the committed dev-only hash `bench/testset/FROZEN.sha256`),
    `clips/<files named in MANIFEST.csv>`, and optionally `competitors/<tool>/<clip_id>.srt` (e.g. CapCut exports).
 2. **Create the notebook**: Code → New Notebook → File → Import Notebook → upload `bench/kaggle/run_bench.ipynb`.
    Keep it **Private**.
 3. **Settings** (right panel): Accelerator = **GPU** (T4 or P100), Internet = **On**,
    Add Input → your dataset `vac-testset` (it mounts at `/kaggle/input/vac-testset`).
 4. **Edit only the config cell**: set `EXPERIMENT`; set `REPO_SHA` to the commit the Operator gives you (full
-   40-character SHA); keep `SPLIT = "dev"` (only Assurance runs `"heldout"`); paste the logged hash into
-   `EXPECTED_TESTSET_HASH` if Assurance gave you one.
+   40-character SHA); keep `SPLIT = "dev"` (only Assurance runs `"heldout"`, from its own private custody
+   dataset); leave `EXPECTED_TESTSET_HASH = ""`: the notebook then refuses any dataset whose hash is not the dev-only
+   hash committed at `REPO_SHA` (H-0055 N1(c)).
 5. **Run All**. The notebook refuses (`REFUSED: ...`) when the test-set hash differs, when no GPU is visible, or when
    the checked-out commit is not `REPO_SHA`.
 6. **Download** from the Output tab: `results/<date>_<experiment>.json` and `<date>_<experiment>.notebook.json`

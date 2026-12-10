@@ -6,7 +6,9 @@ Systems: `ours` = the pipeline's ASR (src.ingest defaults: large-v3-turbo, auto 
 VAD); `whisper-large-v3` = plain large-v3 with the same decode settings. Same JSON as src.ingest's transcript, plus
 `device` and `compute_type`. Audio comes from src.ingest.load_audio (read-only import). On cpu/int8 this is the
 pipeline's own call; on cuda only device/compute_type differ (model comparison, not a latency KPI).
-Clips: $VAC_TESTSET_DIR (default bench/testset). Model weights: $VAC_MODEL_CACHE (default faster-whisper's cache).
+Clips: $VAC_TESTSET_DIR (default bench/testset). `--split heldout` needs VAC_HELDOUT_OK=1 and the test set from
+$VAC_TESTSET_DIR resolved outside the repo (H-0055 N1(a)); an in-repo test set must be dev-only (N1(b)).
+Model weights: $VAC_MODEL_CACHE (default faster-whisper's cache).
 Running it downloads the model if absent: large-v3 is ~3 GB (out of scope for H-0051 in the Codespace).
 """
 from __future__ import annotations
@@ -19,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from bench import compute
-from bench.asr_eval import SPLITS, read_manifest
+from bench.asr_eval import SPLITS, read_manifest, require_dev_only, require_split_access
 from src.ingest.__main__ import load_audio
 
 SYSTEMS = {"ours": "large-v3-turbo", "whisper-large-v3": "large-v3"}
@@ -34,6 +36,8 @@ def _model_factory() -> Callable[..., Any]:
 def run(testset: Path, hyp_dir: Path, system: str, *, split: str, device: str, compute_type: str,
         model_cache: Path | None, model_factory: Callable[..., Any] | None = None) -> list[Path]:
     name = SYSTEMS[system]
+    require_split_access(split, testset)  # before the model loads or any clip is read
+    require_dev_only(testset)
     factory = model_factory or _model_factory()
     model = factory(name, device=device, compute_type=compute_type,
                     download_root=str(model_cache) if model_cache else None)

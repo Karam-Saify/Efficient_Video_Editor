@@ -8,7 +8,9 @@
   testset/{MANIFEST.csv, LABELS_dev.csv, LABELS_heldout.csv, FROZEN.sha256, clips/}   hyp/<system>/<clip_id>.json
   competitors/<tool>/<clip_id>.srt                             runs/*.jsonl (latency_cost run records)
 
-Order: (0) `--split heldout` needs env VAC_HELDOUT_OK=1 (Assurance-only, ADR-0030 Addendum 1; default split = dev),
+Order: (0) `--split heldout` needs env VAC_HELDOUT_OK=1 AND the test set from $VAC_TESTSET_DIR, resolved outside the
+repo (Assurance-only custody dir, ADR-0030 Addendum 1, H-0055 N1(a); default split = dev); a test set inside the repo
+must be dev-only (N1(b)),
 (1) verify the frozen test-set hash, (2) refuse an empty/invalid LABELS_<split>.csv, (3) ASR WER/CER, (4) direction,
 (5) latency/cost, (6) print the KPI table and write bench/results/<date>_<experiment>.json (sorted keys, so the same
 inputs at the same commit give byte-identical files). Any refusal exits non-zero and writes nothing.
@@ -19,8 +21,11 @@ scored as WER 1.0; FAIL whenever coverage (`wer_ratio_coverage`) < 100 %.
 
 Custody (H-0053, the repo is PUBLIC): the committed results JSON keeps ids, counts and metrics only. Any caption or
 transcript text (PRIVATE_KEYS, e.g. direction `incorrect_lines`) is moved to <out-dir>/private/<date>_<experiment>.json,
-which is git-ignored. `public_result` checks the public result against PUBLIC_STRING_PATHS (an allowlist) and refuses
-any other string value, Latin or Arabic.
+which is git-ignored. `public_result` checks the public result against PUBLIC_STRING_PATHS (an allowlist of paths,
+each with a value rule: id regex, hex hash, enum or fixed vocabulary, H-0055 N2) and refuses any other string value,
+Latin or Arabic; every dict key must be a known field name or a known system name.
+
+Dirty tree (H-0053 F5, H-0055 N3): deny by default. Only `smoke` and `dev-*` experiments may run on a dirty tree.
 """
 from __future__ import annotations
 
@@ -134,12 +139,10 @@ def print_table(res: dict[str, Any]) -> None:
         print(f"{r['kpi']:32} {s:>14}  {r['status']}")
 
 
-RECORDED = re.compile(r"^(baseline|R\d)")  # experiments whose results are recorded as evidence
-
-
 def needs_clean_tree(experiment: str) -> bool:
-    """Baseline and R1..R8 results are evidence, so the code that made them must be a commit (H-0053 F5)."""
-    return bool(RECORDED.match(experiment))
+    """Deny by default (H-0055 N3): any result may be read as evidence, so the code that made it must be a commit.
+    Only `smoke` and an explicit `dev-` prefix may run on a dirty tree."""
+    return not (experiment == "smoke" or experiment.startswith("dev-"))
 
 
 def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], date: str,
@@ -151,8 +154,9 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
                          "commit or stash first")
     hw = compute.hardware(device, compute_type)
     try:
-        asr_eval.require_split_access(split)  # held-out: Assurance-only, before anything is read
+        asr_eval.require_split_access(split, testset)  # held-out: Assurance-only custody dir, before any read
         thash = verify(testset)
+        asr_eval.require_dev_only(testset)  # an in-repo test set holds no held-out data (N1(b))
         asr_eval.read_labels(testset, split)  # refuses an empty or invalid label file before any scoring
         asr = asr_eval.evaluate(testset, root / "hyp", root / "competitors", split=split, systems=systems)
     except (FreezeMismatch, ValueError, FileNotFoundError) as e:
@@ -163,7 +167,10 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
     asr["paired_vs_capcut"] = asr_eval.paired_ratio(asr["clips"], "ours", REFERENCE_COMPETITOR)
     direction = direction_by_system(root, asr)
     runs = latency_cost.read_runs((root / "runs").glob("*.jsonl")) if (root / "runs").is_dir() else []
-    runs += [latency_cost.from_cache(c) for c in from_cache]
+    try:
+        runs += [latency_cost.from_cache(c) for c in from_cache]
+    except ValueError as e:
+        raise SystemExit(f"run_all refused: {e}") from e
     lc = latency_cost.summarize(runs)
     return {"experiment": experiment, "date": date, "git_sha": _git("rev-parse", "HEAD"),
             "git_dirty": bool(_git("status", "--porcelain")), "testset_hash": thash, "split": split, "hardware": hw,
@@ -173,28 +180,76 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
 
 
 PRIVATE_KEYS = ("incorrect_lines",)
-# Allowlist (H-0053 Re-review 1, Operator decision): the ONLY paths in a public result that may hold a string.
-# Strings are ids, names, statuses, hashes, hardware and code-built labels; never clip or caption text. A new string
-# field must be added here on purpose (and reviewed); anything else is refused. `<system>` = any direction system key.
-PUBLIC_STRING_PATHS = frozenset({
-    "experiment", "date", "git_sha", "testset_hash", "split",
-    "hardware.compute_type", "hardware.cpu_model", "hardware.device", "hardware.gpu_name",
-    "asr.split", "asr.clips[].clip_id", "asr.clips[].hypothesis", "asr.clips[].status", "asr.clips[].system",
-    "asr.clips[].tag", "asr.tags[].system", "asr.tags[].tag",
-    "asr.paired_vs_capcut.missing.ours[]", "asr.paired_vs_capcut.missing.capcut[]",
-    "asr.paired_vs_capcut.reference", "asr.paired_vs_capcut.system",
-    "kpis[].kpi", "kpis[].status",
-    "latency_cost.runs[].clip_id", "latency_cost.runs[].cost_scope", "latency_cost.runs[].source",
+# Allowlist (H-0053 Re-review 1, Operator decision; value rules H-0055 N2): the ONLY paths in a public result that may
+# hold a string, each with the rule its value must match. Strings are ids, names, statuses, hashes, hardware and
+# code-built labels; never clip or caption text. A new string field is added here on purpose (and reviewed).
+_ID = re.compile(r"^[a-z0-9][a-z0-9_.\-]{0,39}$")
+_EXPERIMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,39}$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_HEX40, _HEX64 = re.compile(r"^[0-9a-f]{40}$"), re.compile(r"^[0-9a-f]{64}$")
+_HW = re.compile(r"^[\x20-\x7e]{1,96}$")  # hardware strings as the OS reports them: printable ASCII only
+_SYS = "|".join(re.escape(x) for x in asr_eval.KNOWN_SYSTEMS)
+_HYP = re.compile(rf"^(hyp|competitors)/({_SYS})/[a-z0-9][a-z0-9_.\-]{{0,39}}\.(json|srt|txt)$")
+_COST_SCOPE = re.compile(r"^compute only \(([a-z_]+(\+[a-z_]+)*)?\); storage and LLM \$ excluded$")
+KPI_NAMES = frozenset({
+    "wer_ours", f"wer_{REFERENCE_COMPETITOR}", "wer_ratio_vs_capcut", "wer_ratio_coverage", "cer_ours",
+    *[f"wer_ours[{t}]" for t in asr_eval.TAGS], "direction_pct", f"direction_pct[{REFERENCE_COMPETITOR}]",
+    "fix_time_s", *LATENCY_KPIS, "cost_per_export_usd_p90", "cost_per_success_usd", "ai_tokens_per_export_p50",
+    "export_success_rate"})
+KPI_STATUSES = frozenset({"PASS", "FAIL", "-", "not measured", "info: not target server"})
+
+
+def _cost_scope_ok(v: str) -> bool:
+    m = _COST_SCOPE.match(v)
+    return bool(m) and all(x in latency_cost.CLI_STAGES for x in (m.group(1) or "").split("+") if x)
+
+
+PUBLIC_STRING_PATHS: dict[str, Any] = {
+    "experiment": _EXPERIMENT, "date": _DATE, "git_sha": _HEX40, "testset_hash": _HEX64,
+    "split": asr_eval.SPLITS, "asr.split": asr_eval.SPLITS,
+    "hardware.compute_type": ("int8", "int8_float16", "int16", "float16", "bfloat16", "float32", "default", "auto"),
+    "hardware.cpu_model": _HW, "hardware.device": tuple(compute.DEFAULT_COMPUTE), "hardware.gpu_name": _HW,
+    "asr.clips[].clip_id": _ID, "asr.clips[].hypothesis": _HYP, "asr.clips[].status": ("ok", "missing"),
+    "asr.clips[].system": asr_eval.KNOWN_SYSTEMS, "asr.clips[].tag": asr_eval.TAGS,
+    "asr.tags[].system": asr_eval.KNOWN_SYSTEMS, "asr.tags[].tag": (*asr_eval.TAGS, "ALL"),
+    "asr.paired_vs_capcut.missing.ours[]": _ID, "asr.paired_vs_capcut.missing.capcut[]": _ID,
+    "asr.paired_vs_capcut.reference": asr_eval.KNOWN_SYSTEMS, "asr.paired_vs_capcut.system": asr_eval.KNOWN_SYSTEMS,
+    "kpis[].kpi": KPI_NAMES, "kpis[].status": KPI_STATUSES,
+    "latency_cost.runs[].clip_id": _ID, "latency_cost.runs[].cost_scope": _cost_scope_ok,
+    "latency_cost.runs[].source": latency_cost.SOURCES,
+}
+# Dict keys (H-0055 N2): a known field name, or a known system name where the keys are systems.
+SYSTEM_KEYED = frozenset({"direction", "asr.paired_vs_capcut.missing", "asr.paired_vs_capcut.word_errors"})
+PUBLIC_KEYS = frozenset({
+    "experiment", "date", "git_sha", "git_dirty", "testset_hash", "split", "hardware", "latency_valid_for_kpi",
+    "asr", "direction", "latency_cost", "kpis",
+    "compute_type", "cpu_cores", "cpu_model", "device", "gpu_name", "ram_gb",
+    "clips", "tags", "paired_vs_capcut", "cer", "char_errors", "clip_id", "hypothesis", "ref_chars", "ref_words",
+    "status", "system", "tag", "wer", "word_errors", "clips_scored", "clips_total", "clips_both_scored", "coverage",
+    "missing", "ratio", "reference",
+    "lines_correct", "lines_mixed", "lines_total", "lines_unsupported", "pct_correct",
+    "kpi", "value",
+    "ai_tokens", "cost_usd", "preview_s", "upload_to_export_s", "n", "p50", "p90", "cost_per_success_usd",
+    "exports_ok", "exports_total", "success_rate", "runs", "cost_scope", "ok", "source",
 })
-_KEY = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")  # every dict key: ASCII identifier-like, so no text hides in keys
+
+
+def _value_ok(rule: Any, v: str) -> bool:
+    if isinstance(rule, re.Pattern):
+        return bool(rule.match(v))
+    if callable(rule):
+        return bool(rule(v))
+    return v in rule
 
 
 def _public_violations(o: Any, path: str = "") -> list[str]:
-    """Paths holding a string outside PUBLIC_STRING_PATHS, or a non-identifier dict key."""
+    """Paths holding a string that is off the allowlist or breaks its value rule, or a dict key that is not a known
+    field (or system) name."""
     bad: list[str] = []
     if isinstance(o, dict):
         for k, v in o.items():
-            if not isinstance(k, str) or not _KEY.match(k):
+            known = asr_eval.KNOWN_SYSTEMS if path in SYSTEM_KEYED else PUBLIC_KEYS
+            if not isinstance(k, str) or k not in known:
                 bad.append(f"{path}.<key {k!r}>")
                 continue
             seg = "<system>" if path == "direction" else k
@@ -202,7 +257,7 @@ def _public_violations(o: Any, path: str = "") -> list[str]:
     elif isinstance(o, list):
         for v in o:
             bad += _public_violations(v, f"{path}[]")
-    elif isinstance(o, str) and path not in PUBLIC_STRING_PATHS:
+    elif isinstance(o, str) and (path not in PUBLIC_STRING_PATHS or not _value_ok(PUBLIC_STRING_PATHS[path], o)):
         bad.append(path)
     return bad
 
@@ -242,8 +297,8 @@ def main(argv: Sequence[str] | None = None) -> Path:
     res = run(root, a.experiment, split=a.split, from_cache=a.from_cache, date=a.date, testset=testset,
               systems=a.systems, device=a.device, compute_type=a.compute_type)
     print_table(res)
+    pub, private = public_result(res)  # refuses before anything is written
     a.out_dir.mkdir(parents=True, exist_ok=True)
-    pub, private = public_result(res)
     priv = a.out_dir / "private" / f"{a.date}_{a.experiment}.json"
     priv.parent.mkdir(parents=True, exist_ok=True)
     priv.write_text(json.dumps(private, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")

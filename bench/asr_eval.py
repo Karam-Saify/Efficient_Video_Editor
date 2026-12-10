@@ -3,7 +3,9 @@
 Reference: the rows of a clip in `LABELS_<split>.csv` (`LABELS_dev.csv`, `LABELS_heldout.csv`; H-0053 F4), in file
 order (which must be sorted by start_s), texts joined with a space. Rows are validated (F3, `validate_label_rows`):
 finite numbers, 0 <= start_s < end_s <= duration_s + 0.5, sorted, overlaps <= 0.1 s, clip in MANIFEST with that split.
-Reading held-out labels needs env `VAC_HELDOUT_OK=1` (ADR-0030 Addendum 1: Assurance-only, logged).
+Reading held-out labels needs env `VAC_HELDOUT_OK=1` AND a test set read from `$VAC_TESTSET_DIR` that resolves
+outside the repo (ADR-0030 Addendum 1, H-0055 N1(a): Assurance-only custody dir, logged). A test set inside the repo
+must be dev-only: no held-out manifest rows and a header-only `LABELS_heldout.csv` (H-0055 N1(b), `require_dev_only`).
 Systems and where their hypotheses come from (one file per clip_id):
 - `ours`:              <hyp_dir>/ours/<clip_id>.json             (src.ingest transcript JSON; `bench.transcribe`)
 - `whisper-large-v3`:  <hyp_dir>/whisper-large-v3/<clip_id>.json (plain large-v3, same JSON)
@@ -38,12 +40,17 @@ from bench.normalize_ar import normalize
 TAGS = ("lebanese_ar", "ar_en", "ar_fr", "arabizi")
 SPLITS = ("dev", "heldout")
 BASE_SYSTEMS = ("ours", "whisper-large-v3")
+COMPETITORS = ("capcut",)  # H-0055 N2: a new competitor dir name is added here on purpose (reviewed), never free text
+KNOWN_SYSTEMS = BASE_SYSTEMS + COMPETITORS
 MANIFEST_FIELDS = ("clip_id", "file", "tag", "split", "music", "duration_s")
 LABEL_FIELDS = ("clip_id", "start_s", "end_s", "text")
 LABEL_FILES = {sp: f"LABELS_{sp}.csv" for sp in SPLITS}
+LABELS_FILES_HELDOUT = LABEL_FILES["heldout"]
 END_TOLERANCE_S = 0.5   # end_s may exceed the manifest duration by this much (rounding of hand labels)
 OVERLAP_TOLERANCE_S = 0.1
 HELDOUT_ENV = "VAC_HELDOUT_OK"
+TESTSET_ENV = "VAC_TESTSET_DIR"
+REPO = Path(__file__).resolve().parents[1]
 _TIME = re.compile(r"^\s*\d+:\d+:\d+[,.]\d+\s*-->")
 _TAG = re.compile(r"<[^>]*>|\{[^}]*\}")
 
@@ -108,12 +115,41 @@ def heldout_allowed() -> bool:
     return os.environ.get(HELDOUT_ENV) == "1"
 
 
-def require_split_access(split: str) -> None:
+def _inside_repo(p: Path) -> bool:
+    return p.resolve().is_relative_to(REPO)
+
+
+def require_split_access(split: str, testset: Path | None = None) -> None:
+    """Held-out (H-0055 N1(a)): env flag AND the test set is $VAC_TESTSET_DIR, resolved outside the repo."""
     if split not in SPLITS:
         raise ValueError(f"split {split!r} not in {SPLITS}")
-    if split == "heldout" and not heldout_allowed():
+    if split != "heldout":
+        return
+    if not heldout_allowed():
         raise ValueError(f"held-out labels are Assurance-only (ADR-0030 Addendum 1): set {HELDOUT_ENV}=1 and log "
                          "the run in data/heldout/ACCESS_LOG.md")
+    env = os.environ.get(TESTSET_ENV)
+    if not env:
+        raise ValueError(f"held-out runs read the custody test set only from ${TESTSET_ENV} (H-0055 N1(a)); "
+                         "it is unset")
+    if testset is None or Path(testset).resolve() != Path(env).resolve():
+        raise ValueError(f"held-out test set must be ${TESTSET_ENV} ({env}), not {testset} (H-0055 N1(a))")
+    if _inside_repo(Path(env)):
+        raise ValueError(f"held-out test set ${TESTSET_ENV}={env} resolves inside the repo; the custody dir must be "
+                         "outside it (H-0055 N1(a), I-6)")
+
+
+def require_dev_only(testset: Path) -> None:
+    """A test set inside the repo (builders' tree) holds no held-out rows, clips or labels (H-0055 N1(b))."""
+    if not _inside_repo(testset):
+        return
+    with (testset / "MANIFEST.csv").open(encoding="utf-8", newline="") as f:
+        held = [r.get("clip_id") for r in csv.DictReader(f) if (r.get("split") or "").strip() != "dev"]
+    lab = testset / LABELS_FILES_HELDOUT
+    rows = [ln for ln in lab.read_text(encoding="utf-8").splitlines()[1:] if ln.strip()] if lab.is_file() else []
+    if held or rows:
+        raise ValueError(f"in-repo test set {testset} must be dev-only (H-0055 N1(b)): held-out manifest rows "
+                         f"{held}, held-out label rows {len(rows)}; held-out data lives in the custody dir only")
 
 
 def _num(v: str) -> float | None:
@@ -160,7 +196,7 @@ def validate_label_rows(rows: Sequence[dict[str, str]], clips: dict[str, tuple[s
 
 def read_labels(testset: Path, split: str = "dev") -> dict[str, str]:
     """Validated reference text per clip of `split`. Refuses the legacy single LABELS.csv (dev+held-out mixed)."""
-    require_split_access(split)
+    require_split_access(split, testset)
     if (testset / "LABELS.csv").exists():
         raise ValueError(f"{testset / 'LABELS.csv'}: legacy LABELS.csv mixes dev and held-out; split it into "
                          f"{' and '.join(LABEL_FILES.values())} (H-0053 F4)")

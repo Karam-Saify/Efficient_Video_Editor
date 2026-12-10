@@ -87,6 +87,8 @@ def test_transcribe_matches_pipeline_decode_and_writes_hyp(tmp_path, monkeypatch
             return iter([seg]), SimpleNamespace(language="ar", language_probability=0.9, duration=1.0)
 
     monkeypatch.setattr(transcribe, "load_audio", lambda p: [0.0])
+    monkeypatch.setenv("VAC_HELDOUT_OK", "1")  # held-out: env flag + custody dir outside the repo (H-0055 N1(a))
+    monkeypatch.setenv("VAC_TESTSET_DIR", str(ts))
     out = transcribe.run(ts, tmp_path / "hyp", "whisper-large-v3", split="heldout", device="cuda",
                          compute_type="float16", model_cache=tmp_path / "m", model_factory=FakeModel)
     assert seen["name"] == "large-v3" and seen["device"] == "cuda" and seen["root"] == str(tmp_path / "m")

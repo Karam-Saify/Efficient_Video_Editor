@@ -12,6 +12,7 @@ import pytest
 
 from bench import asr_eval, run_all
 from bench.testset.freeze import FreezeMismatch, freeze, verify
+from tests._bench_custody import custody_copy
 
 SMOKE = Path(__file__).resolve().parents[1] / "bench" / "fixtures" / "smoke"
 REPO = SMOKE.parents[2]
@@ -25,9 +26,16 @@ def ts(tmp_path: Path) -> Path:
     return d
 
 
+@pytest.fixture
+def custody(tmp_path: Path) -> Path:
+    """Held-out custody copy, outside the repo (the committed smoke fixture is dev-only, H-0055 N1(b))."""
+    return custody_copy(tmp_path / "custody")
+
+
 @pytest.fixture(autouse=True)
 def _no_heldout_env(monkeypatch):
     monkeypatch.delenv("VAC_HELDOUT_OK", raising=False)
+    monkeypatch.delenv("VAC_TESTSET_DIR", raising=False)
 
 
 def _labels(ts: Path, body: str, split: str = "dev") -> Path:
@@ -37,7 +45,8 @@ def _labels(ts: Path, body: str, split: str = "dev") -> Path:
 
 
 def _run(ts: Path, out: Path, *extra: str) -> dict:
-    p = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(out), "--date", "d", *extra])
+    p = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(out), "--date", "2000-01-01",
+                      *extra])
     return json.loads(p.read_text(encoding="utf-8"))
 
 
@@ -59,11 +68,16 @@ def test_valid_labels_pass(ts):
     ("c01,2.0,1.0,x", "start_s >= end_s"),
     ("c01,0.0,3.6,x", "beyond clip duration"),
     ("c99,0.0,1.0,x", "not in MANIFEST"),
-    ("c04,0.0,1.0,x", "split"),  # a held-out clip in the dev label file
 ])
 def test_invalid_label_rows_are_refused(ts, row, msg):
     t = _labels(ts, row + "\n" + "c02,0,3,c\nc03,0,3,d\nc05,0,3,e\n")
     with pytest.raises(ValueError, match=msg):
+        asr_eval.read_labels(t, "dev")
+
+
+def test_heldout_clip_in_dev_labels_is_refused(custody):
+    t = _labels(custody, "c01,0,3,a\nc04,0.0,1.0,x\nc02,0,3,c\nc03,0,3,d\nc05,0,3,e\n")
+    with pytest.raises(ValueError, match="split"):
         asr_eval.read_labels(t, "dev")
 
 
@@ -116,13 +130,14 @@ def test_heldout_requires_env(ts, tmp_path, monkeypatch):
         asr_eval.read_labels(ts / "testset", "heldout")
 
 
-def test_heldout_with_env_prints_access_log_line(ts, tmp_path, monkeypatch, capsys):
+def test_heldout_with_env_prints_access_log_line(custody, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("VAC_HELDOUT_OK", "1")
-    res = _run(ts, tmp_path, "--split", "heldout")
+    monkeypatch.setenv("VAC_TESTSET_DIR", str(custody / "testset"))
+    res = _run(custody, tmp_path / "o", "--split", "heldout")
     assert {r["clip_id"] for r in res["asr"]["clips"]} == {"c04"}
     out = capsys.readouterr().out
-    line = next(ln for ln in out.splitlines() if ln.startswith("| d | smoke |"))
-    assert res["git_sha"] in line and res["testset_hash"] in line and "d_smoke.json" in line
+    line = next(ln for ln in out.splitlines() if ln.startswith("| 2000-01-01 | smoke |"))
+    assert res["git_sha"] in line and res["testset_hash"] in line and "2000-01-01_smoke.json" in line
     assert line.count("|") == 6  # Date | Gate | Purpose | Commands | By
     assert "data/heldout/ACCESS_LOG.md" in out
 

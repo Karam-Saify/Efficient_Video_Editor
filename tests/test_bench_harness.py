@@ -75,20 +75,21 @@ def test_summarize_empty_is_not_measured():
 
 
 def test_from_cache_reads_timings_and_usage(tmp_path):
-    c = tmp_path / "vid-abc"
+    c = tmp_path / "كيفك حبيبي-abc123"  # a clip title in the dir name (H-0055 N2)
     c.mkdir()
     stage = {"wall_s": 10.0, "cpu_s": 3600.0, "peak_rss_mb": 1024.0}
     (c / "timings.json").write_text(json.dumps({"schema": "timings/1", "stages": {"ingest": stage, "render": stage}}))
     r = from_cache(c)
     assert r["upload_to_export_s"] == 20.0 and r["ok"] is True and r["ai_tokens"] == 0
     assert r["cost_usd"] > 0 and r["preview_s"] is None
+    assert r["clip_id"] == "abc123" and r["source"] == "cache timings.json"  # the title is never published
     (c / "usage.jsonl").write_text(json.dumps({"input_tokens": 5, "output_tokens": 7, "cache_read_input_tokens": 0,
                                                "cache_creation_input_tokens": 0, "ok": True}) + "\n")
     assert from_cache(c)["ai_tokens"] == 12
 
 
 def test_from_cache_without_render_is_a_failed_export(tmp_path):
-    c = tmp_path / "vid"
+    c = tmp_path / "vid-0f0f0f"
     c.mkdir()
     (c / "timings.json").write_text(json.dumps({"stages": {"ingest": {"wall_s": 1, "cpu_s": 1, "peak_rss_mb": 1}}}))
     assert from_cache(c)["ok"] is False
@@ -110,8 +111,10 @@ def test_run_all_smoke_writes_results(ts, tmp_path, capsys):
 
 
 def test_run_all_is_deterministic_for_same_input(ts, tmp_path):
-    a = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "a"), "--date", "d"])
-    b = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "b"), "--date", "d"])
+    a = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "a"),
+                      "--date", "2000-01-01"])
+    b = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "b"),
+                      "--date", "2000-01-01"])
     assert a.read_bytes() == b.read_bytes()
 
 
@@ -137,7 +140,7 @@ def test_real_testset_is_empty_until_founder_clips_arrive():
 
 def test_run_all_systems_filter_and_hardware(ts, tmp_path, monkeypatch):
     monkeypatch.delenv("VAC_TARGET_SERVER", raising=False)
-    p = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path), "--date", "d",
+    p = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path), "--date", "2000-01-01",
                       "--systems", "ours", "capcut", "--device", "cuda"])
     res = json.loads(p.read_text(encoding="utf-8"))
     assert {r["system"] for r in res["asr"]["clips"]} == {"ours", "capcut"}
@@ -151,18 +154,18 @@ def test_run_all_baseline_reads_testset_from_env(ts, tmp_path, monkeypatch):
     monkeypatch.setenv("VAC_TESTSET_DIR", str(ts / "testset"))
     real_git = run_all._git
     monkeypatch.setattr(run_all, "_git", lambda *a: "" if a[0] == "status" else real_git(*a))  # clean tree (F5)
-    p = run_all.main(["--experiment", "baseline", "--out-dir", str(tmp_path), "--date", "d"])
+    p = run_all.main(["--experiment", "baseline", "--out-dir", str(tmp_path), "--date", "2000-01-01"])
     assert json.loads(p.read_text(encoding="utf-8"))["testset_hash"] == compute_hash(ts / "testset")
 
 
 # ---- custody (H-0053): committed results hold ids, counts and metrics only ----
 def test_run_all_moves_caption_text_to_private(ts, tmp_path):
     out = tmp_path / "results"
-    path = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(out), "--date", "d"])
+    path = run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(out), "--date", "2000-01-01"])
     pub = path.read_text(encoding="utf-8")
     assert "incorrect_lines" not in pub
     assert not any("؀" <= c <= "ۿ" for c in pub)  # no Arabic text at all in the public file
-    priv = json.loads((out / "private" / "d_smoke.json").read_text(encoding="utf-8"))
+    priv = json.loads((out / "private" / "2000-01-01_smoke.json").read_text(encoding="utf-8"))
     assert priv["direction"]["ours"]["incorrect_lines"]  # the text is kept, privately
 
 
@@ -175,7 +178,7 @@ def test_committed_results_have_no_text():
 
 def _smoke_result(ts, tmp_path):
     return json.loads(run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "o"),
-                                    "--date", "d"]).read_text(encoding="utf-8"))
+                                    "--date", "2000-01-01"]).read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("text", ["kifak 3amel eh", "merci كتير حبيبي", "بدي اعمل download", "hello"])
@@ -220,23 +223,26 @@ def test_private_results_and_real_labels_are_git_ignored():
 
 
 # ---- F5: recorded experiments need a clean tree ----
-@pytest.mark.parametrize("exp,needed", [("baseline", True), ("R1-asr-models", True), ("R8", True),
-                                        ("smoke", False), ("Rx", False), ("my-baseline", False)])
+@pytest.mark.parametrize("exp,needed", [("baseline", True), ("R1-asr-models", True), ("R8", True), ("Rx", True),
+                                        ("my-baseline", True), ("Baseline", True), ("r1", True), ("final", True),
+                                        ("smoke-x", True), ("Smoke", True), ("dev", True),
+                                        ("smoke", False), ("dev-try", False)])
 def test_needs_clean_tree(exp, needed):
     assert run_all.needs_clean_tree(exp) is needed
 
 
-@pytest.mark.parametrize("exp", ["baseline", "R1-asr"])
+@pytest.mark.parametrize("exp", ["baseline", "R1-asr", "Baseline", "BASELINE", "r1", "r1-asr", "R-1", "base",
+                                 "final"])  # H-0055 N3: deny by default
 def test_recorded_experiment_refused_on_dirty_tree(ts, tmp_path, monkeypatch, exp):
-    monkeypatch.setattr(run_all, "_git", lambda *a: " M bench/run_all.py" if a[0] == "status" else "sha")
+    monkeypatch.setattr(run_all, "_git", lambda *a: " M bench/run_all.py" if a[0] == "status" else "0" * 40)
     out = tmp_path / "o"
     with pytest.raises(SystemExit, match="clean git tree"):
         run_all.main(["--experiment", exp, "--root", str(ts), "--testset", str(ts / "testset"),
-                      "--out-dir", str(out), "--date", "d"])
+                      "--out-dir", str(out), "--date", "2000-01-01"])
     assert not out.exists()
 
 
 def test_smoke_still_runs_on_dirty_tree(ts, tmp_path, monkeypatch):
-    monkeypatch.setattr(run_all, "_git", lambda *a: " M x" if a[0] == "status" else "sha")
+    monkeypatch.setattr(run_all, "_git", lambda *a: " M x" if a[0] == "status" else "0" * 40)
     assert run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path / "o"),
-                         "--date", "d"]).exists()
+                         "--date", "2000-01-01"]).exists()

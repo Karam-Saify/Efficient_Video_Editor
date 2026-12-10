@@ -4,6 +4,8 @@ Input: run records, one JSON object per export attempt (JSONL files under <root>
 cache directory by `from_cache`):
   {"clip_id": str, "ok": bool, "upload_to_export_s": float|null, "preview_s": float|null,
    "cost_usd": float|null, "ai_tokens": int|null, "source": str}
+`source` is one of SOURCES and `clip_id` an id, never a title or caption text (public repo, H-0055 N2; enforced
+by bench.run_all.public_result).
 null means NOT MEASURED and is never replaced by 0.
 
 Summary (`summarize`):
@@ -14,6 +16,7 @@ Summary (`summarize`):
   null if any attempt has no cost or nothing succeeded.
 
 `from_cache(cache/<video_id>)` (CLI pipeline, measured by src.cost.meter into timings.json):
+- clip_id = the video_id's hex hash suffix (`<title>-<hash>` -> `<hash>`); the title is never published (H-0055 N2).
 - upload_to_export_s = sum of wall_s over the stages present among ingest, scenes_keyframes, edit, render
   (sequential CLI run; it is NOT the Studio upload->export wall clock, see `source`).
 - ok = a render stage exists. preview_s = null (the CLI has no preview).
@@ -27,6 +30,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cache
 from pathlib import Path
@@ -37,6 +41,16 @@ from src.cost.model import TOKEN_CLASSES, compute_cost, percentile
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI_STAGES = ("ingest", "scenes_keyframes", "edit", "render")
+SOURCES = ("synthetic fixture", "cache timings.json")  # fixed vocabulary of run-record sources (H-0055 N2)
+_HASH_SUFFIX = re.compile(r"-([0-9a-f]{6,64})$")
+
+
+def cache_hash(cache_dir: Path) -> str:
+    """The video_id hash suffix of a cache dir name; the title part may be clip-derived text, so it is dropped."""
+    m = _HASH_SUFFIX.search(cache_dir.name)
+    if not m:
+        raise ValueError(f"cache dir name has no '-<hex hash>' video_id suffix: {cache_dir.name!r}")
+    return m.group(1)
 METRICS = ("upload_to_export_s", "preview_s", "cost_usd", "ai_tokens")
 
 
@@ -92,12 +106,12 @@ def from_cache(cache_dir: Path) -> dict[str, Any]:
             if ln.strip():
                 row = json.loads(ln)
                 tokens += sum(int(row.get(k, 0) or 0) for k in TOKEN_CLASSES)
-    return {"clip_id": cache_dir.name, "ok": "render" in stages,
+    return {"clip_id": cache_hash(cache_dir), "ok": "render" in stages,
             "upload_to_export_s": round(sum(float(v["wall_s"]) for v in stages.values()), 3),
             "preview_s": None,
             "cost_usd": round(sum(compute_cost(v, a) for v in stages.values()), 6),
             "cost_scope": "compute only (" + "+".join(sorted(stages)) + "); storage and LLM $ excluded",
-            "ai_tokens": tokens, "source": f"cache timings.json ({cache_dir.name})"}
+            "ai_tokens": tokens, "source": "cache timings.json"}
 
 
 def build_parser() -> argparse.ArgumentParser:
