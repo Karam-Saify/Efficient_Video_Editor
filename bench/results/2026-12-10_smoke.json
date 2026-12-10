@@ -321,7 +321,7 @@
  },
  "experiment": "smoke",
  "git_dirty": false,
- "git_sha": "7e73ccdd461768b62f82386ff2d5d6aff5c0814b",
+ "git_sha": "912ff34c2138964e886199753070b519af4bd65c",
  "hardware": {
   "compute_type": "int8",
   "cpu_cores": 2,
@@ -477,12 +477,12 @@
    },
    {
     "ai_tokens": 0,
-    "clip_id": "Download (3)-8cee77d697",
+    "clip_id": "8cee77d697",
     "cost_scope": "compute only (edit+ingest+render+scenes_keyframes); storage and LLM $ excluded",
     "cost_usd": 0.003066,
     "ok": true,
     "preview_s": null,
-    "source": "cache timings.json (Download (3)-8cee77d697)",
+    "source": "cache timings.json",
     "upload_to_export_s": 189.412
    }
   ],
@@ -495,5 +495,5 @@
  },
  "latency_valid_for_kpi": false,
  "split": "dev",
- "testset_hash": "9284d6b99c3f7cde7f0777feb03687473106aee1ff8dadba4a52066cd07d2201"
+ "testset_hash": "6cdd8ee25e40643c1298839482c39df3fb31f623693bfd105db751527c775b7d"
 }
