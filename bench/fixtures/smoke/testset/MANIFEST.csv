@@ -1,6 +1,6 @@
 clip_id,file,tag,split,music,duration_s
-c01,c01.bin,lebanese_ar,heldout,0,3.0
-c02,c02.bin,ar_en,heldout,0,3.0
-c03,c03.bin,ar_fr,heldout,1,3.0
-c05,c05.bin,arabizi,heldout,0,3.0
-c04,c04.bin,lebanese_ar,dev,0,3.0
+c01,c01.bin,lebanese_ar,dev,0,3.0
+c02,c02.bin,ar_en,dev,0,3.0
+c03,c03.bin,ar_fr,dev,1,3.0
+c05,c05.bin,arabizi,dev,0,3.0
+c04,c04.bin,lebanese_ar,heldout,0,3.0

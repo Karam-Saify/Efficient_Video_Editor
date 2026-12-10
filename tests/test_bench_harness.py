@@ -30,7 +30,7 @@ def test_hash_is_deterministic_and_covers_every_input(ts):
     t = ts / "testset"
     h = compute_hash(t)
     assert h == compute_hash(t)
-    for rel in ("MANIFEST.csv", "LABELS.csv", "clips/c03.bin"):
+    for rel in ("MANIFEST.csv", "LABELS_dev.csv", "LABELS_heldout.csv", "clips/c03.bin"):
         p = t / rel
         orig = p.read_bytes()
         p.write_bytes(orig + b"\n")  # a trailing newline is still a valid CSV
@@ -116,16 +116,16 @@ def test_run_all_is_deterministic_for_same_input(ts, tmp_path):
 
 
 def test_run_all_refuses_hash_mismatch(ts, tmp_path):
-    (ts / "testset" / "LABELS.csv").write_text("clip_id,start_s,end_s,text\nc01,0,1,changed\n", encoding="utf-8")
+    (ts / "testset" / "LABELS_dev.csv").write_text("clip_id,start_s,end_s,text\nc01,0,1,changed\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="hash mismatch"):
         run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path)])
     assert not list(tmp_path.glob("*.json"))
 
 
 def test_run_all_refuses_empty_labels(ts, tmp_path):
-    (ts / "testset" / "LABELS.csv").write_text("clip_id,start_s,end_s,text\n", encoding="utf-8")
+    (ts / "testset" / "LABELS_dev.csv").write_text("clip_id,start_s,end_s,text\n", encoding="utf-8")
     freeze(ts / "testset")  # even a correctly frozen empty label file must not produce a result
-    with pytest.raises(SystemExit, match="LABELS.csv is empty"):
+    with pytest.raises(SystemExit, match="LABELS_dev.csv is empty"):
         run_all.main(["--experiment", "smoke", "--root", str(ts), "--out-dir", str(tmp_path)])
 
 

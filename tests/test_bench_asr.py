@@ -102,14 +102,14 @@ def test_transcript_text_joins_segments():
 
 # ---- evaluate on the smoke fixture ----
 def test_evaluate_smoke_fixture_matches_hand_values():
-    res = evaluate(FIX / "testset", FIX / "hyp", FIX / "competitors", split="heldout")
+    res = evaluate(FIX / "testset", FIX / "hyp", FIX / "competitors", split="dev")
     sysrows = {(r["system"], r["clip_id"]): r for r in res["clips"]}
     # c01 lebanese_ar: ref "كيفك اليوم حبيبي" (3 words), ours "كيفك اليوم حبيبى" -> ى==ي after norm -> 0 errors
     assert sysrows[("ours", "c01")]["wer"] == 0.0
     # capcut c01: "كيف اليوم" -> 1 sub + 1 del = 2/3
     assert sysrows[("capcut", "c01")]["word_errors"] == 2
     assert sysrows[("capcut", "c01")]["ref_words"] == 3
-    # dev clip never appears in a heldout evaluation
+    # the held-out clip never appears in a dev evaluation (H-0054: fixture splits swapped, default split = dev)
     assert all(r["clip_id"] != "c04" for r in res["clips"])
     # per-tag is corpus-level (sum errors / sum ref words)
     tag = {(t["system"], t["tag"]): t for t in res["tags"]}
@@ -122,9 +122,9 @@ def test_evaluate_refuses_empty_labels(tmp_path):
     ts = tmp_path / "testset"
     ts.mkdir()
     (ts / "MANIFEST.csv").write_text((FIX / "testset" / "MANIFEST.csv").read_text(encoding="utf-8"), encoding="utf-8")
-    (ts / "LABELS.csv").write_text("clip_id,start_s,end_s,text\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="LABELS.csv is empty"):
-        evaluate(ts, FIX / "hyp", FIX / "competitors", split="heldout")
+    (ts / "LABELS_dev.csv").write_text("clip_id,start_s,end_s,text\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="LABELS_dev.csv is empty"):
+        evaluate(ts, FIX / "hyp", FIX / "competitors", split="dev")
 
 
 def test_fixture_hypothesis_is_transcript_json():

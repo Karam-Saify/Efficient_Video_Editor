@@ -5,12 +5,17 @@
     python -m bench.run_all --experiment smoke --from-cache "cache/<video_id>"   # + latency/cost of a real run
 
 <root> layout (root = bench/ by default, bench/fixtures/smoke for --experiment smoke):
-  testset/{MANIFEST.csv, LABELS.csv, FROZEN.sha256, clips/}   hyp/<system>/<clip_id>.json
+  testset/{MANIFEST.csv, LABELS_dev.csv, LABELS_heldout.csv, FROZEN.sha256, clips/}   hyp/<system>/<clip_id>.json
   competitors/<tool>/<clip_id>.srt                             runs/*.jsonl (latency_cost run records)
 
-Order: (1) verify the frozen test-set hash, (2) refuse an empty LABELS.csv, (3) ASR WER/CER, (4) caption direction,
+Order: (0) `--split heldout` needs env VAC_HELDOUT_OK=1 (Assurance-only, ADR-0030 Addendum 1; default split = dev),
+(1) verify the frozen test-set hash, (2) refuse an empty/invalid LABELS_<split>.csv, (3) ASR WER/CER, (4) direction,
 (5) latency/cost, (6) print the KPI table and write bench/results/<date>_<experiment>.json (sorted keys, so the same
 inputs at the same commit give byte-identical files). Any refusal exits non-zero and writes nothing.
+A held-out run prints the row to append to data/heldout/ACCESS_LOG.md (the script never edits data/heldout/).
+
+WER ratio vs CapCut (H-0053 F2): `asr_eval.paired_ratio` over clips evaluated for both systems, a missing hypothesis
+scored as WER 1.0; FAIL whenever coverage (`wer_ratio_coverage`) < 100 %.
 
 Custody (H-0053, the repo is PUBLIC): the committed results JSON keeps ids, counts and metrics only. Any caption or
 transcript text (PRIVATE_KEYS, e.g. direction `incorrect_lines`) is moved to <out-dir>/private/<date>_<experiment>.json,
@@ -36,7 +41,7 @@ REFERENCE_COMPETITOR = "capcut"
 TARGETS = {  # ADR-0030 / H-0051 brief; the comparison is done in code
     "wer_ratio_vs_capcut": ("<=", 0.5), "fix_time_s": ("note", "-50% vs CapCut"), "direction_pct": (">=", 95.0),
     "upload_to_export_s_p90": ("<=", 90.0), "cost_per_export_usd_p90": ("<=", 0.01),
-    "export_success_rate": (">=", 0.98),
+    "export_success_rate": (">=", 0.98), "wer_ratio_coverage": (">=", 1.0),
 }
 
 
@@ -88,10 +93,11 @@ def kpi_rows(asr: dict[str, Any], direction: dict[str, Any], lc: dict[str, Any],
     """Latency rows from a host other than the target CPU server are model-comparison info, never PASS/FAIL."""
     tags = {(t["system"], t["tag"]): t for t in asr["tags"]}
     ours, ref = tags.get(("ours", "ALL"), {}), tags.get((REFERENCE_COMPETITOR, "ALL"), {})
-    ratio = (ours["wer"] / ref["wer"]) if ours.get("wer") is not None and ref.get("wer") else None
+    paired = asr.get("paired_vs_capcut") or asr_eval.paired_ratio(asr["clips"], "ours", REFERENCE_COMPETITOR)
     rows: list[tuple[str, Any]] = [
         ("wer_ours", ours.get("wer")), (f"wer_{REFERENCE_COMPETITOR}", ref.get("wer")),
-        ("wer_ratio_vs_capcut", ratio), ("cer_ours", ours.get("cer")),
+        ("wer_ratio_vs_capcut", paired["ratio"]), ("wer_ratio_coverage", paired["coverage"]),
+        ("cer_ours", ours.get("cer")),
         *[(f"wer_ours[{tag}]", tags.get(("ours", tag), {}).get("wer")) for tag in asr_eval.TAGS],
         ("direction_pct", direction.get("ours", {}).get("pct_correct")),
         (f"direction_pct[{REFERENCE_COMPETITOR}]", direction.get(REFERENCE_COMPETITOR, {}).get("pct_correct")),
@@ -104,9 +110,13 @@ def kpi_rows(asr: dict[str, Any], direction: dict[str, Any], lc: dict[str, Any],
         ("ai_tokens_per_export_p50", lc["ai_tokens"]["p50"]),
         ("export_success_rate", lc["success_rate"]),
     ]
-    return [{"kpi": k, "value": v,
-             "status": "info: not target server" if k in LATENCY_KPIS and v is not None and not latency_valid
-             else _check(k, v)} for k, v in rows]
+    def status(k: str, v: Any) -> str:
+        if k in LATENCY_KPIS and v is not None and not latency_valid:
+            return "info: not target server"
+        if k == "wer_ratio_vs_capcut" and v is not None and (paired["coverage"] or 0.0) < 1.0:
+            return "FAIL"  # F2: an incomplete pairing never passes, whatever the value
+        return _check(k, v)
+    return [{"kpi": k, "value": v, "status": status(k, v)} for k, v in rows]
 
 
 def print_table(res: dict[str, Any]) -> None:
@@ -128,14 +138,16 @@ def run(root: Path, experiment: str, *, split: str, from_cache: Sequence[Path], 
     testset = testset or root / "testset"
     hw = compute.hardware(device, compute_type)
     try:
+        asr_eval.require_split_access(split)  # held-out: Assurance-only, before anything is read
         thash = verify(testset)
-        asr_eval.read_labels(testset)  # refuses an empty LABELS.csv before any scoring
+        asr_eval.read_labels(testset, split)  # refuses an empty or invalid label file before any scoring
         asr = asr_eval.evaluate(testset, root / "hyp", root / "competitors", split=split, systems=systems)
     except (FreezeMismatch, ValueError, FileNotFoundError) as e:
         raise SystemExit(f"run_all refused: {e}") from e
     for r in asr["clips"]:
         if "hypothesis" in r:
             r["hypothesis"] = Path(r["hypothesis"]).relative_to(root).as_posix()
+    asr["paired_vs_capcut"] = asr_eval.paired_ratio(asr["clips"], "ours", REFERENCE_COMPETITOR)
     direction = direction_by_system(root, asr)
     runs = latency_cost.read_runs((root / "runs").glob("*.jsonl")) if (root / "runs").is_dir() else []
     runs += [latency_cost.from_cache(c) for c in from_cache]
@@ -173,7 +185,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--experiment", required=True, help="e.g. baseline, smoke, R1-...")
     ap.add_argument("--root", type=Path, help="default: bench/ (bench/fixtures/smoke for --experiment smoke)")
-    ap.add_argument("--split", choices=asr_eval.SPLITS, default="heldout")
+    ap.add_argument("--split", choices=asr_eval.SPLITS, default="dev",
+                    help=f"heldout: Assurance-only, needs {asr_eval.HELDOUT_ENV}=1 and an ACCESS_LOG row")
     ap.add_argument("--from-cache", type=Path, nargs="*", default=[], help="cache/<video_id> dirs for latency/cost")
     ap.add_argument("--out-dir", type=Path, default=BENCH / "results")
     ap.add_argument("--date", default=dt.date.today().isoformat())
@@ -198,7 +211,21 @@ def main(argv: Sequence[str] | None = None) -> Path:
     out = a.out_dir / f"{a.date}_{a.experiment}.json"
     out.write_text(json.dumps(pub, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"wrote {out} (text: {priv}, git-ignored)")
+    if a.split == "heldout":
+        print("Append this row to data/heldout/ACCESS_LOG.md (ADR-0030 Addendum 1):")
+        print(access_log_row(res, out))
     return out
+
+
+def access_log_row(res: dict[str, Any], out: Path) -> str:
+    """Date | Gate | Purpose | Commands | By (the columns of data/heldout/ACCESS_LOG.md)."""
+    try:
+        shown = out.resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        shown = out.as_posix()
+    return (f"| {res['date']} | {res['experiment']} | held-out scored run | `python -m bench.run_all --experiment "
+            f"{res['experiment']} --split heldout` at git {res['git_sha']}{' (dirty)' if res['git_dirty'] else ''}, "
+            f"testset {res['testset_hash']}, results {shown} | assurance-lead |")
 
 
 if __name__ == "__main__":

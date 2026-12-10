@@ -40,3 +40,5 @@ bench/hyp/
 # H-0053 custody (public repo): caption/transcript text from bench runs and real held-out labels never enter git
 bench/results/private/
 bench/testset/LABELS.csv
+bench/testset/LABELS_dev.csv
+bench/testset/LABELS_heldout.csv

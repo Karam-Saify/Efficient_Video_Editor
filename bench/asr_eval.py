@@ -1,6 +1,9 @@
 """ASR accuracy: WER + CER per clip and per tag, after `bench.normalize_ar` (H-0051, ADR-0030 R1).
 
-Reference: `LABELS.csv` rows of a clip, sorted by start_s, texts joined with a space.
+Reference: the rows of a clip in `LABELS_<split>.csv` (`LABELS_dev.csv`, `LABELS_heldout.csv`; H-0053 F4), in file
+order (which must be sorted by start_s), texts joined with a space. Rows are validated (F3, `validate_label_rows`):
+finite numbers, 0 <= start_s < end_s <= duration_s + 0.5, sorted, overlaps <= 0.1 s, clip in MANIFEST with that split.
+Reading held-out labels needs env `VAC_HELDOUT_OK=1` (ADR-0030 Addendum 1: Assurance-only, logged).
 Systems and where their hypotheses come from (one file per clip_id):
 - `ours`:              <hyp_dir>/ours/<clip_id>.json             (src.ingest transcript JSON; `bench.transcribe`)
 - `whisper-large-v3`:  <hyp_dir>/whisper-large-v3/<clip_id>.json (plain large-v3, same JSON)
@@ -14,12 +17,17 @@ Definitions (computed by code, I-4):
 - Per tag (and "ALL"): corpus-level, sum of errors / sum of reference lengths over the clips that HAVE a
   hypothesis; `clips_scored` / `clips_total` shows coverage. A missing hypothesis is a row with status "missing",
   never a silent zero or a silent skip.
+- `paired_ratio` (H-0053 F2): WER ratio ours / reference competitor over the clips evaluated for BOTH systems, a
+  missing hypothesis counted as WER 1.0 (errors = reference words) for the system that lacks it; with coverage =
+  clips where both have a hypothesis / clips paired. The KPI is FAIL whenever coverage < 100 %.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import math
+import os
 import re
 from collections.abc import Sequence
 from pathlib import Path
@@ -32,6 +40,10 @@ SPLITS = ("dev", "heldout")
 BASE_SYSTEMS = ("ours", "whisper-large-v3")
 MANIFEST_FIELDS = ("clip_id", "file", "tag", "split", "music", "duration_s")
 LABEL_FIELDS = ("clip_id", "start_s", "end_s", "text")
+LABEL_FILES = {sp: f"LABELS_{sp}.csv" for sp in SPLITS}
+END_TOLERANCE_S = 0.5   # end_s may exceed the manifest duration by this much (rounding of hand labels)
+OVERLAP_TOLERANCE_S = 0.1
+HELDOUT_ENV = "VAC_HELDOUT_OK"
 _TIME = re.compile(r"^\s*\d+:\d+:\d+[,.]\d+\s*-->")
 _TAG = re.compile(r"<[^>]*>|\{[^}]*\}")
 
@@ -92,17 +104,78 @@ def read_manifest(testset: Path) -> list[dict[str, Any]]:
     return out
 
 
-def read_labels(testset: Path) -> dict[str, str]:
-    rows = _read_csv(testset / "LABELS.csv", LABEL_FIELDS)
+def heldout_allowed() -> bool:
+    return os.environ.get(HELDOUT_ENV) == "1"
+
+
+def require_split_access(split: str) -> None:
+    if split not in SPLITS:
+        raise ValueError(f"split {split!r} not in {SPLITS}")
+    if split == "heldout" and not heldout_allowed():
+        raise ValueError(f"held-out labels are Assurance-only (ADR-0030 Addendum 1): set {HELDOUT_ENV}=1 and log "
+                         "the run in data/heldout/ACCESS_LOG.md")
+
+
+def _num(v: str) -> float | None:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def validate_label_rows(rows: Sequence[dict[str, str]], clips: dict[str, tuple[str, float]],
+                        split: str) -> list[str]:
+    """Every problem in a label file (empty list = valid). `clips`: clip_id -> (split, duration_s) from MANIFEST."""
+    errs: list[str] = []
+    last: dict[str, tuple[float, float]] = {}
+    for i, r in enumerate(rows, 2):  # row 1 is the header
+        at = f"{LABEL_FILES[split]} row {i} ({r.get('clip_id')})"
+        cid = r.get("clip_id", "")
+        if cid not in clips:
+            errs.append(f"{at}: clip not in MANIFEST.csv")
+        elif clips[cid][0] != split:
+            errs.append(f"{at}: clip has split {clips[cid][0]!r} in MANIFEST.csv, not {split!r}")
+        s, e = _num(r.get("start_s", "")), _num(r.get("end_s", ""))
+        if s is None or e is None:
+            errs.append(f"{at}: start_s/end_s not a number")
+            continue
+        if not (math.isfinite(s) and math.isfinite(e)):
+            errs.append(f"{at}: start_s/end_s not finite")
+            continue
+        if s < 0:
+            errs.append(f"{at}: start_s < 0")
+        if s >= e:
+            errs.append(f"{at}: start_s >= end_s")
+        if cid in clips and e > clips[cid][1] + END_TOLERANCE_S:
+            errs.append(f"{at}: end_s {e} beyond clip duration {clips[cid][1]} + {END_TOLERANCE_S}")
+        if cid in last:
+            ps, pe = last[cid]
+            if s < ps:
+                errs.append(f"{at}: rows not sorted by start_s within the clip")
+            elif s < pe - OVERLAP_TOLERANCE_S:
+                errs.append(f"{at}: overlaps the previous row by {pe - s:.3f} s (> {OVERLAP_TOLERANCE_S} s)")
+        last[cid] = (s, e)
+    return errs
+
+
+def read_labels(testset: Path, split: str = "dev") -> dict[str, str]:
+    """Validated reference text per clip of `split`. Refuses the legacy single LABELS.csv (dev+held-out mixed)."""
+    require_split_access(split)
+    if (testset / "LABELS.csv").exists():
+        raise ValueError(f"{testset / 'LABELS.csv'}: legacy LABELS.csv mixes dev and held-out; split it into "
+                         f"{' and '.join(LABEL_FILES.values())} (H-0053 F4)")
+    path = testset / LABEL_FILES[split]
+    rows = _read_csv(path, LABEL_FIELDS)
     if not rows:
-        raise ValueError(f"{testset / 'LABELS.csv'} is empty: no reference transcripts, nothing to score")
-    by: dict[str, list[tuple[float, str]]] = {}
+        raise ValueError(f"{path} is empty: no reference transcripts, nothing to score")
+    clips = {m["clip_id"]: (m["split"], m["duration_s"]) for m in read_manifest(testset)}
+    errs = validate_label_rows(rows, clips, split)
+    if errs:
+        raise ValueError(f"{len(errs)} invalid label row(s): " + "; ".join(errs[:10]))
+    by: dict[str, list[str]] = {}
     for r in rows:
-        s, e = float(r["start_s"]), float(r["end_s"])
-        if e < s:
-            raise ValueError(f"{r['clip_id']}: end_s < start_s")
-        by.setdefault(r["clip_id"], []).append((s, r["text"].strip()))
-    return {cid: " ".join(t for _, t in sorted(v)) for cid, v in by.items()}
+        by.setdefault(r["clip_id"], []).append(r["text"].strip())
+    return {cid: " ".join(v) for cid, v in by.items()}
 
 
 def parse_srt(text: str) -> list[str]:
@@ -159,16 +232,40 @@ def _agg(rows: list[dict[str, Any]], total: int) -> dict[str, Any]:
             "wer": we / wn if wn else None, "cer": ce / cn if cn else None}
 
 
-def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str = "heldout",
+def paired_ratio(clips: Sequence[dict[str, Any]], system: str, reference: str) -> dict[str, Any]:
+    """H-0053 F2. WER(system)/WER(reference) over the clips both were evaluated on; missing hypothesis = WER 1.0."""
+    rows = {(r["system"], r["clip_id"]): r for r in clips}
+    paired = sorted({c for s, c in rows if s == system} & {c for s, c in rows if s == reference})
+    err = {system: 0, reference: 0}
+    missing: dict[str, list[str]] = {system: [], reference: []}
+    both = 0
+    for c in paired:
+        ok = True
+        for s in (system, reference):
+            r = rows[(s, c)]
+            if r["status"] == "ok":
+                err[s] += r["word_errors"]
+            else:
+                err[s] += r["ref_words"]
+                missing[s].append(c)
+                ok = False
+        both += ok
+    total = len(paired)
+    return {"system": system, "reference": reference, "clips_total": total, "clips_both_scored": both,
+            "coverage": both / total if total else None, "missing": missing,
+            "word_errors": err, "ratio": err[system] / err[reference] if total and err[reference] else None}
+
+
+def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str = "dev",
              systems: Sequence[str] | None = None) -> dict[str, Any]:
     """`systems`: restrict to these names (a name with no hypothesis directory scores as all-missing)."""
     manifest = [m for m in read_manifest(testset) if m["split"] == split]
-    labels = read_labels(testset)
+    labels = read_labels(testset, split)
     if not manifest:
         raise ValueError(f"no clips with split={split}")
     unlabeled = [m["clip_id"] for m in manifest if m["clip_id"] not in labels]
     if unlabeled:
-        raise ValueError(f"clips without labels in LABELS.csv: {unlabeled}")
+        raise ValueError(f"clips without labels in {LABEL_FILES[split]}: {unlabeled}")
     clips: list[dict[str, Any]] = []
     found = system_dirs(hyp_dir, competitors_dir)
     chosen = found if systems is None else {s: found.get(s, hyp_dir / s) for s in systems}
@@ -176,8 +273,9 @@ def evaluate(testset: Path, hyp_dir: Path, competitors_dir: Path, *, split: str 
         for m in manifest:
             row: dict[str, Any] = {"system": system, "clip_id": m["clip_id"], "tag": m["tag"]}
             hp = find_hypothesis(sdir, m["clip_id"])
-            if hp is None:
-                clips.append({**row, "status": "missing"})
+            if hp is None:  # ref_words/ref_chars kept so a missing clip can be scored as WER 1.0 (paired_ratio)
+                clips.append({**row, "status": "missing", "ref_words": len(normalize(labels[m["clip_id"]]).split()),
+                              "ref_chars": len(normalize(labels[m["clip_id"]]))})
                 continue
             hyp = " ".join(hypothesis_lines(hp))
             we, wn = wer(labels[m["clip_id"]], hyp)
@@ -200,7 +298,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--testset", type=Path, default=None, help="default: $VAC_TESTSET_DIR or bench/testset")
     ap.add_argument("--hyp-dir", type=Path, default=Path("bench/hyp"))
     ap.add_argument("--competitors-dir", type=Path, default=Path("bench/competitors"))
-    ap.add_argument("--split", choices=SPLITS, default="heldout")
+    ap.add_argument("--split", choices=SPLITS, default="dev", help=f"heldout needs {HELDOUT_ENV}=1")
     ap.add_argument("--systems", nargs="*", default=None, help="default: all found")
     compute.add_compute_args(ap)  # recorded only: scoring runs no model
     return ap

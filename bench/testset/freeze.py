@@ -1,7 +1,8 @@
 """Freeze the test set by hash (H-0051, ADR-0030 rule 3): `python -m bench.testset.freeze [--testset DIR] [--check]`.
 
 Hash = sha256 over, in this order:
-  b"MANIFEST.csv\\0" + MANIFEST.csv bytes, b"LABELS.csv\\0" + LABELS.csv bytes,
+  for MANIFEST.csv, LABELS_dev.csv, LABELS_heldout.csv (H-0053 F4; both label files must exist, header-only is fine):
+  name + b"\\0" + file bytes,
   then for every manifest row sorted by clip_id: clip_id + b"\\0" + sha256(clips/<file> bytes) + b"\\n".
 Written to <testset>/FROZEN.sha256. `verify` (called by bench.run_all before anything else) raises FreezeMismatch
 when the file is missing or the current hash differs: any edit to a label, the manifest or a clip byte is caught.
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 FROZEN = "FROZEN.sha256"
+HASHED_FILES = ("MANIFEST.csv", "LABELS_dev.csv", "LABELS_heldout.csv")
 
 
 class FreezeMismatch(RuntimeError):
@@ -32,7 +34,7 @@ def _file_sha(p: Path) -> str:
 
 def compute_hash(testset: Path) -> str:
     h = hashlib.sha256()
-    for name in ("MANIFEST.csv", "LABELS.csv"):
+    for name in HASHED_FILES:
         h.update(name.encode() + b"\0" + (testset / name).read_bytes())
     with (testset / "MANIFEST.csv").open(encoding="utf-8", newline="") as f:
         rows = sorted(csv.DictReader(f), key=lambda r: r["clip_id"])
