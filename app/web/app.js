@@ -24,6 +24,7 @@ const T = {
     "caption.style": "Style", "caption.position": "Position", "caption.animation": "Animation",
     "anim.none": "None", "anim.pop": "Pop", "anim.karaoke": "Word by word", "anim.fade": "Fade", "anim.slide_up": "Slide up",
     "note.set_caption_animation": "Caption animation: {anim} on {count} captions",
+    "warn.verified_removed": "This cut removed {count} caption(s) you had checked; check them again",
     "position.auto": "Auto", "position.top": "Top", "position.middle": "Middle", "position.bottom": "Bottom",
     "note.set_look": "Lighting {look} {strength}%: mid-tones {gamma}, contrast {contrast}, because {why}",
     "note.set_caption_position": "Captions moved to the {position}: {why}",
@@ -55,6 +56,7 @@ const T = {
     "caption.style": "النمط", "caption.position": "الموضع", "caption.animation": "الحركة",
     "anim.none": "بدون", "anim.pop": "قفزة", "anim.karaoke": "كلمة بكلمة", "anim.fade": "تلاشٍ", "anim.slide_up": "صعود",
     "note.set_caption_animation": "حركة الترجمة: {anim} على {count} سطرًا",
+    "warn.verified_removed": "هذا القص أزال {count} من الترجمات التي راجعتَها؛ راجِعها مرة أخرى",
     "position.auto": "تلقائي", "position.top": "أعلى", "position.middle": "وسط", "position.bottom": "أسفل",
     "note.set_look": "الإضاءة {look} {strength}٪: الدرجات المتوسطة {gamma}، التباين {contrast}، لأن {why}",
     "note.set_caption_position": "نُقلت الترجمة إلى {position}: {why}",
@@ -97,7 +99,7 @@ function applyLang() {
   $("lang").textContent = S.ui === "ar" ? "EN" : "عربي";
   if (!document.querySelector('input[name="spoken"]:checked')) document.querySelector(`input[value="${S.ui}"]`).checked = true;
   if (S.project) renderProject(S.project);
-  if (S.lastNote) $("note").textContent = t(S.lastNote.key, S.lastNote.vars);
+  if (S.lastNote) note(S.lastNote);
 }
 
 async function api(method, path, body) {
@@ -244,7 +246,10 @@ async function run(fn) {
   try { await fn(); } catch (e) { $("note").textContent = `⚠ ${e.message}`; S.lastNote = null; } finally { setBusy(false); }
 }
 
-function note(n) { S.lastNote = n; $("note").textContent = t(n.key, n.vars); }
+function note(n) {  // H-0058: a `warn` (e.g. a cut removed a caption you checked) is shown after the note
+  S.lastNote = n;
+  $("note").textContent = t(n.key, n.vars) + (n.warn ? ` ⚠ ${t(n.warn.key, n.warn.vars)}` : "");
+}
 
 async function afterChange(r) {
   S.compare = "after";

@@ -13,6 +13,9 @@ Shared rules
   * Captions are rebuilt by code after every op that changes clips (`captions_from_words` over the new clips), so
     a cut word disappears from the captions and every other caption is re-timed. A preset set by
     `set_caption_style` is kept (the style of the current captions is re-applied).
+  * H-0058 / STATE R3: a `human_verified` caption that no cut touches is KEPT (text, style, words; re-timed by
+    the removed length before it) and machine captions under it are dropped. A cut that intersects it removes it
+    (its words are rebuilt as machine captions); `lost_verified(before, after)` lists such captions for a warning.
   * Frame grid: every new cut point is snapped, in source time, to the canvas frame grid
     (ms = k * 1000 // fps). The renderer converts to the canvas fps before trimming, so each clip renders an
     exact number of frames and many cuts add no A/V drift. Pieces shorter than one frame are dropped.
@@ -169,19 +172,51 @@ def _cut(tl: Timeline, ctx: EditContext, removals: list[tuple[int, int, str]]) -
             e["target"] = next(c["id"] for c, o in zip(new_clips, offs, strict=True)
                                if o <= e["at_ms"] < o + c["out_ms"] - c["in_ms"])
         out["tracks"]["effects"] = effects
-    _recaption(out, ctx)
+    _recaption(out, ctx, _keep_verified(tl["tracks"].get("captions", []), removed))
     out["target_duration_ms"] = total_ms(out)
     return out
 
 
-def _recaption(tl: Timeline, ctx: EditContext) -> None:
-    styles = {c.get("style") for c in tl["tracks"].get("captions", [])}
+def _keep_verified(old: list[dict[str, Any]], removed: list[tuple[int, int]]) -> list[dict[str, Any]]:
+    """`human_verified` captions no removed range (old output time) intersects, shifted left by the cut before them."""
+    kept = []
+    for c in old:
+        s, e = c["start_ms"], c["end_ms"]
+        if not c.get("human_verified") or any(a < e and s < b for a, b in removed):
+            continue
+        d = sum(b - a for a, b in removed if b <= s)
+        n = {**copy.deepcopy(c), "start_ms": s - d, "end_ms": e - d}
+        if "words" in n:
+            n["words"] = [{**w, "start_ms": w["start_ms"] - d, "end_ms": w["end_ms"] - d} for w in n["words"]]
+        kept.append(n)
+    return kept
+
+
+def lost_verified(before: Timeline, after: Timeline) -> list[dict[str, str]]:
+    """`human_verified` captions of `before` whose id + text is no longer a human_verified caption of `after`."""
+    now = {(c["id"], c["text"]) for c in after["tracks"].get("captions", []) if c.get("human_verified")}
+    return [{"id": c["id"], "text": c["text"]} for c in before["tracks"].get("captions", [])
+            if c.get("human_verified") and (c["id"], c["text"]) not in now]
+
+
+def _recaption(tl: Timeline, ctx: EditContext, kept: list[dict[str, Any]] | None = None) -> None:
+    kept = kept or []
+    styles = {c.get("style") for c in tl["tracks"].get("captions", []) if not c.get("human_verified")}
     with_words = any("words" in c for c in tl["tracks"].get("captions", []))  # H-0049: karaoke keeps its timing
     caps = captions_from_words(list(ctx.words), tl["tracks"]["video"], ctx.source_id, words_out=with_words,
                                **ctx.caption_opts)
     style = styles.pop() if len(styles) == 1 else None
     if style is not None:
         caps = [{**c, "style": style} for c in caps]
+    if kept:  # H-0058: human captions win; machine captions under them go; machine ids skip the kept ids
+        caps = [c for c in caps if not any(k["start_ms"] < c["end_ms"] and c["start_ms"] < k["end_ms"] for k in kept)]
+        used, n = {k["id"] for k in kept}, 0
+        for c in caps:
+            n += 1
+            while f"cap{n}" in used:
+                n += 1
+            c["id"] = f"cap{n}"
+        caps = sorted(caps + kept, key=lambda c: (c["start_ms"], c["end_ms"]))
     tl["tracks"]["captions"] = caps
 
 

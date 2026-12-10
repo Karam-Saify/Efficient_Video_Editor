@@ -30,7 +30,7 @@ from app.tools import STUDIO_OPS, check_params
 from src.captions import captions_from_words, words_from_transcript
 from src.common import ROOT, cache_dir, probe, read_json, video_id, write_json
 from src.edit.history import History
-from src.edit.ops import EditContext, OpError, total_ms
+from src.edit.ops import EditContext, OpError, lost_verified, total_ms
 from src.recipes import RECIPES_DIR, RecipeError, compile_recipe, load_recipe
 from src.validate import DEV_SOURCE_ROOT, validate
 
@@ -57,6 +57,12 @@ def data_root() -> Path:
 def asr_model() -> str:
     return os.environ.get("STUDIO_ASR_MODEL", "large-v3-turbo")
 
+
+
+def verified_warning(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any] | None:
+    """H-0058 / STATE R3: a note `warn` when an op removed captions a person checked (src.edit.ops.lost_verified)."""
+    lost = lost_verified(before, after)
+    return {"key": "warn.verified_removed", "vars": {"count": len(lost), "lost": lost}} if lost else None
 
 class ApiError(Exception):
     def __init__(self, status: int, code: str, detail: str) -> None:
@@ -261,6 +267,8 @@ class Studio:
             if issues:
                 raise OpError("E_OP_INVALID", "the edit is invalid", [str(i) for i in issues])
             note = STUDIO_OPS[op]["explain"](p, before, after)
+            if op != "edit_caption" and (warn := verified_warning(before, after)):
+                note = {**note, "warn": warn}
             n = self._save(pid, h, after, {**note, "op": op})
         jid = self.queue_render(pid, "preview")
         return {"version": n, "note": note, "job_id": jid, "project": self.view(pid)}

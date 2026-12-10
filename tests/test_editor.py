@@ -158,3 +158,42 @@ def test_ui_has_the_editor_with_rtl_inputs() -> None:
     assert 'data-tool="caption_edit"' in html and html.index("app.js") < html.index("editor.js")
     assert 'text.dir = "auto"' in js and 'el.dir = "ltr"' in js and '"edit_caption"' in js
     assert '"tool.caption_edit": "تعديل الترجمة"' in js
+
+
+def test_auto_edit_keeps_or_reports_every_human_verified_caption(client: TestClient,  # noqa: F811
+                                                              clip: Path) -> None:  # noqa: F811
+    """H-0058 / STATE R3: after a cut, every caption a person checked is still there (same id + text) or the op's
+    note carries a `warn` listing it; never a silent loss."""
+    pid = _upload(client, clip)
+    view = client.get(f"/api/projects/{pid}/captions").json()
+    for c in view["captions"][:3]:
+        r = client.post(f"/api/projects/{pid}/ops", json={"op": "edit_caption", "params": {
+            "caption_id": c["id"], "text": c["text"] + "!", "start_ms": c["start_ms"],
+            "end_ms": c["end_ms"]}})
+        assert r.status_code == 200, r.text
+    _, before = client.studio.hist(pid).head()
+    r = client.post(f"/api/projects/{pid}/ops", json={"op": "auto_edit", "params": {}})
+    if r.status_code != 200:
+        pytest.skip(f"auto_edit had nothing to cut on the fixture clip: {r.text}")
+    note = r.json()["note"]
+    _, after = client.studio.hist(pid).head()
+    now = {(c["id"], c["text"]) for c in after["tracks"]["captions"] if c.get("human_verified")}
+    warned = {x["id"] for x in (note.get("warn") or {}).get("vars", {}).get("lost", [])}
+    for c in before["tracks"]["captions"]:
+        if c.get("human_verified"):
+            assert (c["id"], c["text"]) in now or c["id"] in warned, c
+    if warned:
+        assert note["warn"]["key"] == "warn.verified_removed" and note["warn"]["vars"]["count"] == len(warned)
+
+
+def test_lost_verified_note_shape() -> None:
+    from app.server import verified_warning
+
+    tl0 = _tl()
+    tl0["tracks"]["captions"][0]["human_verified"] = True
+    tl1 = copy.deepcopy(tl0)
+    tl1["tracks"]["captions"][0]["human_verified"] = False
+    w = verified_warning(tl0, tl1)
+    assert w == {"key": "warn.verified_removed", "vars": {"count": 1, "lost": [
+        {"id": tl0["tracks"]["captions"][0]["id"], "text": tl0["tracks"]["captions"][0]["text"]}]}}
+    assert verified_warning(tl0, tl0) is None
